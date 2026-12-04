@@ -1,0 +1,49 @@
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:#f2f1f7;font-family:Arial,Helvetica,sans-serif}body{padding:2px}.panel{position:relative;height:100%;width:100%;display:flex;flex-direction:column;overflow:hidden;border:1px solid #ffffff26;border-radius:11px;background:rgba(16,15,22,var(--bg-opacity,.30));box-shadow:0 10px 32px #0004;backdrop-filter:blur(9px)}.topbar{-webkit-app-region:drag;height:43px;min-height:43px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid #ffffff18;background:#10101888;user-select:none;cursor:move;touch-action:none}.panel[data-locked="true"] .topbar{cursor:default;-webkit-app-region:no-drag}.brand{display:flex;align-items:center;gap:7px;font-size:13px;pointer-events:none}.brand b{color:#b68cff}.brand small{font-size:8px;letter-spacing:1px;color:#aaa6b8;margin-left:4px}.orb{width:9px;height:9px;border-radius:50%;background:#a970ff;box-shadow:0 0 10px #a970ff}.head-actions{-webkit-app-region:no-drag;display:flex;gap:5px}.head-actions button{-webkit-app-region:no-drag;border:0;color:#eee;background:#ffffff14;border-radius:5px;width:27px;height:26px;cursor:pointer}.head-actions button:hover{background:#ffffff2b}.status{display:flex;align-items:center;gap:6px;padding:7px 11px;font-size:10px;color:#d3d0df;border-bottom:1px solid #ffffff13}.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-left:3px}.twitch{background:#b68cff}.youtube{background:#ff555d;margin-left:9px}.demo{margin-left:auto;font-size:8px;letter-spacing:.7px;color:#c7b0ff;border:1px solid #a970ff66;border-radius:4px;padding:2px 5px}.messages{padding:5px 10px 8px;flex:1;min-height:0;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#ffffff35 transparent}.msg{padding:6px 2px 7px;border-bottom:1px solid #ffffff0d}.line{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}.name{font-size:var(--name-font-size,13px);font-weight:700;overflow-wrap:anywhere}.purple{color:#c59cff}.red{color:#ff868c}.green{color:#80e0a2}.cyan{color:#81d9ff}.orange{color:#ffc080}.pink{color:#ffa6da}.msg p{font-size:var(--chat-font-size,12px);line-height:1.38;margin:3px 0 0 18px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}.bottom-note{font-size:9px;flex-shrink:0;color:#aaa4b7;padding:5px 9px;background:#09090f66;border-top:1px solid #ffffff12}.panel[data-bg="purple"]{background:rgba(43,22,64,var(--bg-opacity,.30))}.panel[data-bg="blue"]{background:rgba(13,35,62,var(--bg-opacity,.30))}.panel[data-bg="clear"]{background:rgba(8,8,12,var(--bg-opacity,.30))}.messages[data-density="compact"] .msg{padding:2px 1px 3px}.messages[data-density="compact"] .msg p{line-height:1.22;margin-top:1px}.messages[data-density="comfortable"] .msg{padding:10px 2px 11px}.messages::-webkit-scrollbar{width:5px}.messages::-webkit-scrollbar-thumb{background:#ffffff30;border-radius:9px}.resize-handle{position:absolute;z-index:20;touch-action:none;user-select:none}.resize-n,.resize-s{left:9px;right:9px;height:8px;cursor:ns-resize}.resize-n{top:0}.resize-s{bottom:0}.resize-e,.resize-w{top:9px;bottom:9px;width:8px;cursor:ew-resize}.resize-e{right:0}.resize-w{left:0}.resize-ne,.resize-nw,.resize-se,.resize-sw{width:14px;height:14px}.resize-ne{right:0;top:0;cursor:nesw-resize}.resize-nw{left:0;top:0;cursor:nwse-resize}.resize-se{right:0;bottom:0;cursor:nwse-resize}.resize-sw{left:0;bottom:0;cursor:nesw-resize}.panel[data-locked="true"] .resize-handle{display:none}body[data-click-through="true"]{pointer-events:none}
+.platform-mark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 13px;width:13px;height:13px;border-radius:3px;font-size:8px;font-weight:bold;color:#fff}.platform-twitch{background:#9147ff}.platform-youtube{background:#f00}.live-msg .line{gap:4px}.live-msg p{margin-left:18px}.demo[data-state="connected"]{color:#a7f3c1;border-color:#32b66a66}.demo[data-state="error"]{color:#ff9292;border-color:#ff555566}
+
+.chat-emote{display:inline-block;height:1.9em;max-width:5em;width:auto;object-fit:contain;vertical-align:middle;margin:0 1px;image-rendering:auto}.msg p .chat-emote{vertical-align:middle}
+
+/* Los eventos especiales se distinguen sin añadir insignias de rol. */
+.event-msg{border:1px solid #b68cff38;border-radius:7px;margin:4px 0;padding:7px 7px 8px;background:rgba(145,71,255,.10)}.event-msg p{font-weight:600}.event-msg .name{color:#e0c8ff}
+
+/* Entrada discreta de cada nuevo mensaje y separación configurable. */
+.messages .msg{margin-bottom:var(--message-spacing,4px)}
+.message-enter{animation:message-arrive .22s ease-out both}
+@keyframes message-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.message-enter{animation:none}}
+
+/* Canje de puntos: nombre breve y discreto encima del comentario opcional. */
+.redemption-label{margin:4px 0 0 18px;font-size:calc(var(--chat-font-size,12px) * .88);line-height:1.25;color:#c6b6df;opacity:.82;font-weight:500}.event-msg[data-event-type="channel-points-redemption"]{background:rgba(145,71,255,.055);border-color:#b68cff26;padding-top:6px;padding-bottom:6px}.event-msg[data-event-type="channel-points-redemption"] p{font-weight:400}
+
+/* Links in chat: visually distinct and opened through the main process. */
+.chat-link{color:#82cfff;text-decoration:underline;text-decoration-color:#82cfff88;text-underline-offset:2px;cursor:pointer;overflow-wrap:anywhere}.chat-link:hover{color:#b8e5ff;text-decoration-color:currentColor}
+
+.source-avatar{flex:0 0 auto;width:calc(var(--chat-font-size,12px) + 5px);height:calc(var(--chat-font-size,12px) + 5px);border-radius:50%;object-fit:cover;background:#ffffff1a;vertical-align:middle}.source-avatar[hidden]{display:none}.panel[data-source-avatars="off"] .source-avatar{display:none}
+
+/* Kick y TikTok */
+.kick{background:#53fc18;margin-left:9px}.tiktok{background:#25f4ee;margin-left:9px;box-shadow:1px 0 0 #fe2c55}
+.platform-kick{background:#53fc18;color:#0b0b0b}.platform-tiktok{background:#111;color:#25f4ee;text-shadow:1px 0 #fe2c55;border:1px solid #ffffff30}
+.status{flex-wrap:wrap;row-gap:3px}
+.status [data-state="connecting"]{opacity:.65}.status [data-state="error"]{color:#ff9292}
+/* Aviso de mensajes nuevos cuando has subido en el chat */
+.jump-new{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:15;-webkit-app-region:no-drag;border:1px solid #b68cff66;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:700;color:#fff;background:#6d3fd6e6;box-shadow:0 4px 14px #0007;cursor:pointer}
+.jump-new:hover{background:#7e52e6}.jump-new[hidden]{display:none}
+
+/* Insignias (cada tipo se puede ocultar desde Ajustes) */
+.badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:15px;min-width:15px;font-size:10px;line-height:1;border-radius:3px}
+img.badge{width:auto;max-width:30px;object-fit:contain}
+.panel[data-badges="off"] .badge,.panel[data-badges="off"] .platform-mark,.panel[data-badge-platform="off"] .platform-mark,.panel[data-badge-sub="off"] .badge[data-cat="sub"],.panel[data-badge-channel="off"] .badge[data-cat="channel"],.panel[data-badge-global="off"] .badge[data-cat="global"]{display:none}
+.panel[data-badges="off"] .msg p,.panel[data-badge-platform="off"] .msg p{margin-left:0}
+.name.clickable{cursor:pointer}.name.clickable:hover{text-decoration:underline}
+
+/* Tarjeta de usuario de Twitch */
+.user-card{position:absolute;left:8px;right:8px;top:48px;bottom:30px;z-index:16;-webkit-app-region:no-drag;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #b68cff55;border-radius:9px;background:#15131e;box-shadow:0 10px 30px #000a;overflow:hidden;font-size:12px}
+.user-card[hidden]{display:none}
+.card-head{display:flex;align-items:center;gap:9px}.card-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:0 0 42px}
+.card-titles{display:flex;flex-direction:column;min-width:0;flex:1}.card-titles strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card-titles small{color:#aaa6b8}
+.card-close{border:0;background:#ffffff14;color:#eee;border-radius:5px;width:26px;height:26px;cursor:pointer;font-size:16px}.card-close:hover{background:#ffffff2b}
+.card-info{display:flex;flex-direction:column;gap:3px;color:#d3d0df}.card-row{display:flex;justify-content:space-between;gap:8px}.card-row span{color:#aaa6b8}.card-row b{text-align:right}
+.card-bio{margin:4px 0 0;color:#cfcbdc;font-size:11px;max-height:3.2em;overflow:hidden}
+.card-section{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#aaa6b8;border-top:1px solid #ffffff18;padding-top:7px}
+.card-history{flex:1;min-height:0;overflow-y:auto;color:#aaa6b8}.card-history p{margin:0 0 5px;color:#f2f1f7;line-height:1.35;overflow-wrap:anywhere}.card-history time{color:#8f8aa0;font-size:10px;margin-right:6px}
+.card-official{border:1px solid #b68cff66;border-radius:6px;background:#6d3fd655;color:#fff;padding:6px;cursor:pointer;font-weight:700}.card-official:hover{background:#6d3fd6aa}

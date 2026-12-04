@@ -1,0 +1,299 @@
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, powerMonitor } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+const { createTwitchReader } = require('./twitch.cjs');
+const { createYoutubeReader } = require('./youtube.cjs');
+const { createWebPageReader } = require('./webpage-reader.cjs');
+const { kickAdapter } = require('./kick.cjs');
+const { tiktokAdapter } = require('./tiktok.cjs');
+const { openHiddenPage } = require('./hidden-page.cjs');
+
+let chatWin;
+let settingsWin;
+let locked = false;
+let savedWindowBounds = null;
+let persistWindowTimer = null;
+let clickThrough = false;
+let operation = null;
+let currentSettings = { opacity: 30, bg: 'dark', density: 'normal', fontSize: 12, messageSpacing: 4, gameMode: true, showSourceAvatar: true, showBadges: true, badgePlatform: true, badgeSub: true, badgeChannel: true, badgeGlobal: true };
+// Sin claves ni cuentas: solo hace falta saber qué canal leer.
+// Cada plataforma: campo con el canal/usuario y si estaba conectada (para reconectar sola al abrir la app).
+const PLATFORMS = {
+  twitch: { field: 'twitchChannels', enabled: 'twitchEnabled' },
+  youtube: { field: 'youtubeSource', enabled: 'youtubeEnabled' },
+  kick: { field: 'kickChannel', enabled: 'kickEnabled' },
+  tiktok: { field: 'tiktokUser', enabled: 'tiktokEnabled' }
+};
+const FIELDS = Object.values(PLATFORMS).map(p => p.field);
+let connectionConfig = { twitchChannels: '', youtubeSource: '', kickChannel: '', tiktokUser: '', twitchEnabled: false, youtubeEnabled: false, kickEnabled: false, tiktokEnabled: false };
+// Último estado de cada plataforma, para que Ajustes y el chat lo muestren aunque se abran después.
+const lastStatus = {};
+
+const configDir = () => app.getPath('userData');
+const configPath = () => path.join(configDir(), 'settings.json');
+function loadConfig() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
+    currentSettings = { ...currentSettings, ...(saved.appearance || {}) };
+    savedWindowBounds = saved.windowBounds && typeof saved.windowBounds === 'object' ? saved.windowBounds : null;
+    locked = Boolean(saved.locked);
+    const c = saved.connections || {};
+    // Solo se recuperan los campos conocidos; los tokens y secretos de versiones anteriores se descartan al volver a guardar.
+    for (const p of Object.values(PLATFORMS)) {
+      if (typeof c[p.field] === 'string') connectionConfig[p.field] = c[p.field];
+      connectionConfig[p.enabled] = Boolean(c[p.enabled]);
+    }
+  } catch (_) {}
+}
+function saveConfig() {
+  try {
+    fs.mkdirSync(configDir(), { recursive: true });
+    fs.writeFileSync(configPath(), JSON.stringify({
+      appearance: currentSettings,
+      windowBounds: chatWin && !chatWin.isDestroyed() ? chatWin.getBounds() : savedWindowBounds,
+      locked,
+      connections: connectionConfig
+    }, null, 2), { mode: 0o600 });
+  } catch (e) { console.error('No se pudo guardar la configuración local:', e.message); }
+}
+function sendToChat(channel, value) {
+  if (chatWin && !chatWin.isDestroyed()) chatWin.webContents.send(channel, value);
+}
+function sendToSettings(channel, value) {
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send(channel, value);
+}
+function platformStatus(platform, status, message = '') {
+  const payload = { platform, status, message };
+  lastStatus[platform] = payload;
+  sendToChat('platform-status', payload);
+  sendToSettings('platform-status', payload);
+}
+function replayStatuses(send) { for (const payload of Object.values(lastStatus)) send('platform-status', payload); }
+function addMessage(message) { sendToChat('chat-message', message); }
+
+function createChatWindow() {
+  const area = screen.getPrimaryDisplay().workArea;
+  const saved = savedWindowBounds || {};
+  const width = Math.max(260, Math.min(1000, Number(saved.width) || 390));
+  const height = Math.max(220, Math.min(1200, Number(saved.height) || 650));
+  const x = Number.isFinite(saved.x) ? saved.x : Math.max(area.x, area.x + area.width - 420);
+  const y = Number.isFinite(saved.y) ? saved.y : area.y + 70;
+  chatWin = new BrowserWindow({
+    width, height, x, y,
+    minWidth: 260, minHeight: 220, frame: false, transparent: true,
+    backgroundColor: '#00000000', alwaysOnTop: true, resizable: true,
+    show: false, autoHideMenuBar: true,
+    // backgroundThrottling: false → el overlay sigue pintando mensajes aunque Windows lo considere "en segundo plano"
+    // (por ejemplo con un juego a pantalla completa delante o la ventana minimizada).
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
+  });
+  chatWin.setAlwaysOnTop(true, 'screen-saver');
+  chatWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  chatWin.loadFile(path.join(__dirname, 'index.html'));
+  chatWin.once('ready-to-show', () => {
+    chatWin.show(); chatWin.webContents.send('settings-changed', currentSettings); chatWin.webContents.send('position-lock-changed', locked); chatWin.setResizable(!locked);
+    replayStatuses(sendToChat);
+  });
+  // Si el proceso de la ventana del chat se cae, se recarga en lugar de quedarse en blanco/congelado.
+  chatWin.webContents.on('render-process-gone', () => { setTimeout(() => { if (chatWin && !chatWin.isDestroyed()) chatWin.reload(); }, 1000); });
+  chatWin.webContents.on('did-finish-load', () => { sendToChat('settings-changed', currentSettings); sendToChat('position-lock-changed', locked); replayStatuses(sendToChat); });
+  const scheduleWindowSave = () => { if (persistWindowTimer) clearTimeout(persistWindowTimer); persistWindowTimer = setTimeout(() => { if (chatWin && !chatWin.isDestroyed()) { savedWindowBounds = chatWin.getBounds(); saveConfig(); } }, 350); };
+  chatWin.on('move', scheduleWindowSave); chatWin.on('resize', scheduleWindowSave);
+  chatWin.on('closed', () => {
+    chatWin = null;
+    // Las ventanas ocultas de Kick/TikTok impedirían cerrar la app; se cierran sin olvidar que estaban conectadas.
+    for (const reader of Object.values(readers)) reader.disconnect(true);
+    if (settingsWin && !settingsWin.isDestroyed()) settingsWin.close();
+  });
+}
+function sendSettingsInitial() {
+  sendToSettings('settings-initial', { appearance: currentSettings, connections: connectionConfig });
+  replayStatuses(sendToSettings);
+}
+function createSettingsWindow() {
+  if (settingsWin && !settingsWin.isDestroyed()) {
+    if (settingsWin.isMinimized()) settingsWin.restore();
+    settingsWin.show(); settingsWin.focus();
+    sendSettingsInitial();
+    return;
+  }
+  settingsWin = new BrowserWindow({
+    width: 430, height: 820, minWidth: 370, minHeight: 600, title: 'Ajustes · MultiChat Blizer',
+    parent: chatWin || undefined, show: false, resizable: true, autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false }
+  });
+  settingsWin.loadFile(path.join(__dirname, 'settings.html'));
+  settingsWin.once('ready-to-show', () => { settingsWin.show(); sendSettingsInitial(); });
+  settingsWin.on('close', (event) => {
+    if (app.isQuiting || !chatWin) return;
+    event.preventDefault(); settingsWin.hide();
+  });
+}
+
+// Registro técnico (solo códigos y pasos, nunca mensajes del chat) para poder diagnosticar fallos.
+const debugLogPath = () => path.join(configDir(), 'diagnostico.log');
+function debugLog(line) {
+  try {
+    const file = debugLogPath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    try { if (fs.statSync(file).size > 300000) fs.writeFileSync(file, ''); } catch (_) {}
+    fs.appendFileSync(file, `${new Date().toISOString()} ${line}\n`);
+  } catch (_) {}
+}
+const statusFor = platform => (status, message) => {
+  if (status !== 'connected') debugLog(`${platform}: ${status} · ${message}`);
+  platformStatus(platform, status, message);
+};
+const readers = {
+  twitch: createTwitchReader({
+    emit: addMessage,
+    status: statusFor('twitch'),
+    sendEmotes: payload => sendToChat('seven-tv-emotes', payload),
+    sendAvatar: payload => sendToChat('source-avatar', payload),
+    sendBadges: payload => sendToChat('twitch-badges', payload)
+  }),
+  youtube: createYoutubeReader({ log: line => debugLog(`youtube: ${line}`), emit: addMessage, status: statusFor('youtube') }),
+  kick: createWebPageReader({
+    adapter: kickAdapter, emit: addMessage, status: statusFor('kick'), log: debugLog,
+    openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-kick' })
+  }),
+  tiktok: createWebPageReader({
+    adapter: tiktokAdapter, emit: addMessage, status: statusFor('tiktok'), log: debugLog,
+    openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-tiktok' })
+  })
+};
+function connectPlatform(platform) {
+  const p = PLATFORMS[platform]; if (!p) return;
+  const ok = readers[platform].connect(connectionConfig[p.field]);
+  connectionConfig[p.enabled] = ok; saveConfig();
+}
+function disconnectPlatform(platform) {
+  const p = PLATFORMS[platform]; if (!p) return;
+  readers[platform].disconnect(); connectionConfig[p.enabled] = false; saveConfig();
+}
+
+app.whenReady().then(() => {
+  loadConfig();
+  createChatWindow();
+  // Reconexión automática: solo si la plataforma estaba conectada al cerrar la app.
+  setTimeout(() => {
+    for (const [platform, p] of Object.entries(PLATFORMS)) if (connectionConfig[p.enabled] && connectionConfig[p.field]) readers[platform].connect(connectionConfig[p.field]);
+  }, 1200);
+  // Al volver de suspensión/hibernación las conexiones suelen estar muertas aunque parezcan abiertas.
+  powerMonitor.on('resume', () => {
+    debugLog('equipo reanudado: reconectando plataformas');
+    setTimeout(() => { for (const reader of Object.values(readers)) reader.reconnect(); }, 3000);
+  });
+  globalShortcut.register('Control+Shift+I', () => {
+    clickThrough = !clickThrough;
+    if (chatWin && !chatWin.isDestroyed()) chatWin.setIgnoreMouseEvents(clickThrough, { forward: true });
+    sendToChat('click-through-changed', clickThrough); sendToSettings('click-through-changed', clickThrough);
+  });
+});
+ipcMain.on('open-settings', () => createSettingsWindow());
+// Tarjeta de usuario de Twitch dentro del chat. La tarjeta oficial de Twitch no funciona sin iniciar sesión
+// (falla su comprobación de integridad), así que se usan datos públicos de IVR, sin clave.
+const okLogin = v => /^[a-z0-9_]{1,25}$/.test(v);
+async function ivrJson(url) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'MultiChatBlizer/2.5' }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+ipcMain.handle('twitch-user-card', async (_event, info) => {
+  const channel = String(info?.channel || '').toLowerCase(), login = String(info?.login || '').toLowerCase();
+  if (!okLogin(channel) || !okLogin(login)) return { ok: false };
+  const [user, sub] = await Promise.allSettled([
+    ivrJson(`https://api.ivr.fi/v2/twitch/user?login=${login}`),
+    ivrJson(`https://api.ivr.fi/v2/twitch/subage/${login}/${channel}`)
+  ]);
+  const u = user.status === 'fulfilled' && Array.isArray(user.value) ? user.value[0] : null;
+  const s = sub.status === 'fulfilled' ? sub.value : null;
+  if (!u && !s) return { ok: false };
+  const https = v => (typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v) ? v : '');
+  return {
+    ok: true, login, channel,
+    displayName: String(u?.displayName || login), logo: https(u?.logo), bio: String(u?.bio || '').slice(0, 300),
+    followers: Number.isFinite(u?.followers) ? u.followers : null, createdAt: u?.createdAt || null, banned: Boolean(u?.banned),
+    followedAt: s?.followedAt || null, subMonths: Number(s?.cumulative?.months || 0), subActive: Boolean(s?.meta), subTier: s?.meta?.tier || null
+  };
+});
+// Tarjeta oficial de Twitch en tu navegador (allí ya tienes la sesión iniciada y ves el historial si eres moderador).
+ipcMain.on('open-twitch-card', (_event, info) => {
+  const channel = String(info?.channel || '').toLowerCase(), login = String(info?.login || '').toLowerCase();
+  if (okLogin(channel) && okLogin(login)) shell.openExternal(`https://www.twitch.tv/popout/${channel}/viewercard/${login}`);
+});
+ipcMain.on('open-external-url', (_event, rawUrl) => {
+  try {
+    const url = new URL(String(rawUrl || ''));
+    if (url.protocol === 'https:' || url.protocol === 'http:') shell.openExternal(url.toString());
+  } catch (_) {}
+});
+ipcMain.on('close-chat', () => { if (chatWin && !chatWin.isDestroyed()) chatWin.close(); });
+ipcMain.on('set-position-lock', (_event, value) => {
+  locked = Boolean(value); saveConfig(); if (chatWin && !chatWin.isDestroyed()) chatWin.setResizable(!locked);
+  sendToChat('position-lock-changed', locked); sendToSettings('position-lock-changed', locked);
+});
+ipcMain.on('set-ignore-mouse', (_event, value) => {
+  clickThrough = Boolean(value); if (chatWin && !chatWin.isDestroyed()) chatWin.setIgnoreMouseEvents(clickThrough, { forward: true });
+  sendToChat('click-through-changed', clickThrough); sendToSettings('click-through-changed', clickThrough);
+});
+ipcMain.on('apply-settings', (_event, settings) => {
+  if (!settings || typeof settings !== 'object') return;
+  if (Number.isFinite(Number(settings.opacity))) currentSettings.opacity = Math.max(0, Math.min(100, Number(settings.opacity)));
+  if (['dark', 'purple', 'blue', 'clear'].includes(settings.bg)) currentSettings.bg = settings.bg;
+  if (['normal', 'compact', 'comfortable'].includes(settings.density)) currentSettings.density = settings.density;
+  if (Number.isFinite(Number(settings.fontSize))) currentSettings.fontSize = Math.max(10, Math.min(24, Number(settings.fontSize)));
+  if (Number.isFinite(Number(settings.messageSpacing))) currentSettings.messageSpacing = Math.max(0, Math.min(20, Number(settings.messageSpacing)));
+  if (typeof settings.gameMode === 'boolean') currentSettings.gameMode = settings.gameMode;
+  if (typeof settings.showSourceAvatar === 'boolean') currentSettings.showSourceAvatar = settings.showSourceAvatar;
+  for (const key of ['showBadges', 'badgePlatform', 'badgeSub', 'badgeChannel', 'badgeGlobal']) if (typeof settings[key] === 'boolean') currentSettings[key] = settings[key];
+  if (chatWin && !chatWin.isDestroyed()) {
+    if (currentSettings.gameMode) { chatWin.setAlwaysOnTop(true, 'screen-saver'); chatWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); }
+    else { chatWin.setAlwaysOnTop(true, 'floating'); chatWin.setVisibleOnAllWorkspaces(false); }
+  }
+  if (chatWin && !chatWin.isDestroyed()) {
+    if (Number.isFinite(Number(settings.width)) || Number.isFinite(Number(settings.height))) {
+      const b = chatWin.getBounds();
+      const width = Number.isFinite(Number(settings.width)) ? Math.max(260, Math.min(1000, Number(settings.width))) : b.width;
+      const height = Number.isFinite(Number(settings.height)) ? Math.max(220, Math.min(1200, Number(settings.height))) : b.height;
+      chatWin.setBounds({ x: b.x, y: b.y, width, height });
+    }
+    chatWin.webContents.send('settings-changed', currentSettings);
+  }
+  saveConfig();
+});
+ipcMain.handle('get-connection-config', () => Object.fromEntries(FIELDS.map(f => [f, connectionConfig[f]])));
+ipcMain.on('save-connection-config', (_event, config) => {
+  if (!config || typeof config !== 'object') return;
+  for (const key of FIELDS) if (typeof config[key] === 'string') connectionConfig[key] = config[key].trim().slice(0, 300);
+  saveConfig();
+  sendToSettings('connection-config-saved', { ok: true });
+});
+ipcMain.on('connect-platform', (_event, platform) => connectPlatform(String(platform)));
+ipcMain.on('disconnect-platform', (_event, platform) => disconnectPlatform(String(platform)));
+ipcMain.on('open-debug-log', () => {
+  const file = debugLogPath();
+  if (fs.existsSync(file)) shell.showItemInFolder(file); else shell.openPath(configDir());
+});
+ipcMain.on('window-operation-start', (_event, payload) => {
+  if (!chatWin || chatWin.isDestroyed() || locked || clickThrough || !payload) return;
+  // El movimiento se delega al sistema nativo de ventanas (app-region drag);
+  // aquí solo queda el redimensionado manual por los bordes.
+  if (payload.kind !== 'resize') return;
+  operation = { kind: payload.kind, edge: String(payload.edge || ''), startX: Number(payload.screenX), startY: Number(payload.screenY), bounds: chatWin.getBounds() };
+});
+ipcMain.on('window-operation-update', (_event, point) => {
+  if (!chatWin || chatWin.isDestroyed() || !operation || !point) return;
+  const dx = Number(point.screenX) - operation.startX; const dy = Number(point.screenY) - operation.startY;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+  const b = operation.bounds;
+  let { x, y, width, height } = b; const edge = operation.edge; const minW = 260, minH = 220;
+  if (edge.includes('e')) width = Math.max(minW, b.width + dx);
+  if (edge.includes('s')) height = Math.max(minH, b.height + dy);
+  if (edge.includes('w')) { width = Math.max(minW, b.width - dx); x = b.x + b.width - width; }
+  if (edge.includes('n')) { height = Math.max(minH, b.height - dy); y = b.y + b.height - height; }
+  chatWin.setBounds({ x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) });
+});
+ipcMain.on('window-operation-end', () => { operation = null; });
+app.on('will-quit', () => { app.isQuiting = true; globalShortcut.unregisterAll(); for (const reader of Object.values(readers)) reader.disconnect(true); });
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

@@ -1,0 +1,101 @@
+// Preload de las páginas ocultas de Kick y TikTok.
+// La app abre la página pública del chat como lo haría un espectador sin sesión y aquí se leen los mensajes:
+//  - Kick: se escuchan los mensajes que la propia página recibe por su WebSocket (la página renueva sola su token).
+//  - TikTok: se leen los mensajes que la página pinta en el chat (el WebSocket de TikTok va cifrado en binario).
+// Cada 10 s se envía un "latido" con el estado para que la app detecte páginas colgadas y las recargue.
+'use strict';
+const { ipcRenderer, webFrame } = require('electron');
+
+const send = payload => { try { ipcRenderer.send('webchat', payload); } catch (_) {} };
+const host = location.hostname;
+const isKick = /(^|\.)kick\.com$/.test(host);
+const isTiktok = /(^|\.)tiktok\.com$/.test(host);
+
+// --- Mundo de la página: envolver WebSocket para saber si la conexión sigue viva (y, en Kick, leer el chat). ---
+webFrame.executeJavaScript(`(() => {
+  if (window.__mcbHooked) return; window.__mcbHooked = true;
+  const Native = window.WebSocket; const kick = ${JSON.stringify(isKick)};
+  const post = m => { try { window.postMessage(Object.assign({ __mcb: 1 }, m), location.origin); } catch (_) {} };
+  function Hooked(url, protocols) {
+    const ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
+    const watched = kick ? /realtime\\.[^/]*kick\\.com/.test(String(url)) : true;
+    if (!watched) return ws;
+    if (kick) {
+      const nativeSend = ws.send.bind(ws);
+      ws.send = data => { if (typeof data === 'string' && data.indexOf('chatrooms.') >= 0) post({ t: 'sub' }); return nativeSend(data); };
+    }
+    ws.addEventListener('message', e => {
+      post({ t: 'ws' });
+      if (kick && typeof e.data === 'string' && e.data.indexOf('"push"') >= 0) post({ t: 'frame', data: e.data });
+    });
+    return ws;
+  }
+  Hooked.prototype = Native.prototype;
+  for (const k of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) Hooked[k] = Native[k];
+  window.WebSocket = Hooked;
+})()`).catch(() => {});
+
+let wsAt = 0, subscribed = false;
+window.addEventListener('message', event => {
+  const d = event.data;
+  if (event.source !== window || !d || d.__mcb !== 1) return;
+  if (d.t === 'ws') wsAt = Date.now();
+  else if (d.t === 'sub') subscribed = true;
+  else if (d.t === 'frame' && typeof d.data === 'string' && d.data.length < 200000) { wsAt = Date.now(); subscribed = true; send({ kind: 'kick-frame', data: d.data }); }
+});
+
+// --- TikTok: leer el chat pintado en la página ---
+const tiktok = { container: null, seededUntil: 0, seen: new WeakMap(), msgAt: 0 };
+function textOf(node) {
+  // Texto visible incluyendo emojis que TikTok pinta como imagen (usan alt).
+  let out = '';
+  node.childNodes.forEach(n => {
+    if (n.nodeType === 3) out += n.nodeValue;
+    else if (n.nodeType === 1) out += n.tagName === 'IMG' ? (n.getAttribute('alt') || '') : (n.tagName === 'BR' ? '\n' : textOf(n));
+  });
+  return out;
+}
+function readTiktokNode(node) {
+  const type = node.getAttribute('data-e2e') || '';
+  const nameEl = node.querySelector('[data-e2e="message-owner-name"]');
+  const user = (nameEl?.getAttribute('title') || nameEl?.textContent || '').trim();
+  let text = '';
+  if (nameEl) {
+    // El texto es todo lo que va después del bloque del nombre.
+    const lines = (node.innerText || textOf(node)).split('\n').map(s => s.trim()).filter(Boolean);
+    const at = lines.indexOf(user);
+    text = (at >= 0 ? lines.slice(at + 1) : lines.slice(1)).join(' ');
+  } else text = (node.innerText || '').replace(/\s+/g, ' ').trim();
+  return { type, user, text };
+}
+function scanTiktok() {
+  const container = document.querySelector('[data-e2e="live-chat-container"]');
+  if (!container) { tiktok.container = null; return; }
+  if (container !== tiktok.container) { tiktok.container = container; tiktok.seededUntil = Date.now() + 2500; }
+  const seeding = Date.now() < tiktok.seededUntil;   // el historial que pinta la página al abrir no se repite
+  const nodes = container.querySelectorAll('[data-e2e="chat-message"], [data-e2e*="gift"]');
+  for (const node of nodes) {
+    if (node.parentElement?.closest('[data-e2e="chat-message"], [data-e2e*="gift"]')) continue;
+    const m = readTiktokNode(node);
+    const prev = tiktok.seen.get(node);
+    if (prev && prev.user === m.user && prev.text === m.text) continue;
+    tiktok.seen.set(node, m);
+    // Mismo elemento cuyo texto solo se ha completado o recortado: no es un mensaje nuevo.
+    // Si TikTok reutiliza el elemento para otro mensaje (otro autor u otro texto), sí lo es.
+    if (prev && prev.text && prev.user === m.user && (m.text.startsWith(prev.text) || prev.text.startsWith(m.text))) continue;
+    if (seeding || !m.text) continue;
+    tiktok.msgAt = Date.now();
+    send({ kind: 'tiktok-msg', type: /gift/i.test(m.type) ? 'gift' : 'chat', user: m.user.slice(0, 80), text: m.text.slice(0, 600) });
+  }
+}
+if (isTiktok) {
+  let pending = false;
+  const schedule = () => { if (pending) return; pending = true; setTimeout(() => { pending = false; try { scanTiktok(); } catch (_) {} }, 150); };
+  const start = () => { new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, characterData: true }); schedule(); };
+  if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+}
+
+setInterval(() => {
+  const ended = isTiktok && /LIVE (ha terminado|has ended)|El LIVE ha finalizado|LIVE ended/i.test(document.body?.innerText?.slice(0, 20000) || '');
+  send({ kind: 'beat', wsAt, subscribed, hasChat: isTiktok ? Boolean(document.querySelector('[data-e2e="live-chat-container"]')) && !ended : subscribed, ended, msgAt: tiktok.msgAt });
+}, 10000);

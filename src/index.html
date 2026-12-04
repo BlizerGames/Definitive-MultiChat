@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MultiChat Blizer</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="panel" id="panel">
+  <div class="resize-handle resize-n" data-edge="n"></div><div class="resize-handle resize-s" data-edge="s"></div><div class="resize-handle resize-e" data-edge="e"></div><div class="resize-handle resize-w" data-edge="w"></div><div class="resize-handle resize-ne" data-edge="ne"></div><div class="resize-handle resize-nw" data-edge="nw"></div><div class="resize-handle resize-se" data-edge="se"></div><div class="resize-handle resize-sw" data-edge="sw"></div>
+  <header class="topbar" id="dragbar"><div class="brand"><span class="orb"></span><strong>MultiChat <b>Blizer</b></strong></div><div class="head-actions"><button id="settings" title="Abrir ajustes" aria-label="Abrir ajustes">⚙</button><button id="lock" title="Bloquear movimiento y tamaño" aria-pressed="false">🔓</button><button id="close" title="Cerrar">×</button></div></header>
+  <section class="status"><span class="dot twitch"></span><span id="twitch-label">Twitch</span><span class="dot youtube"></span><span id="youtube-label">YouTube</span><span class="dot kick"></span><span id="kick-label">Kick</span><span class="dot tiktok"></span><span id="tiktok-label">TikTok</span><span class="demo" id="connection-mode">DEMO</span></section>
+  <section class="messages" id="messages" aria-live="polite">
+    <article class="msg" data-demo="true"><div class="line"><span class="platform-mark platform-twitch" title="Twitch">T</span><span class="name purple">LunaPixel</span></div><p>¡Buenas! ¿Listos para empezar? ✨</p></article>
+    <article class="msg" data-demo="true"><div class="line"><span class="platform-mark platform-youtube" title="YouTube">▶</span><span class="name red">CraftNico</span></div><p>Ese puente ha quedado genial 😂</p></article>
+    <article class="msg" data-demo="true"><div class="line"><span class="platform-mark platform-twitch" title="Twitch">T</span><span class="name green">MartaGG</span></div><p>¡A por el dragón! Vamos equipo.</p></article>
+    <article class="msg" data-demo="true"><div class="line"><span class="platform-mark platform-youtube" title="YouTube">▶</span><span class="name cyan">AlexBuilds</span></div><p>¿Puedes enseñar cómo hiciste la granja automática? Estoy intentando hacer una igual en mi mundo.</p></article>
+    <article class="msg" data-demo="true"><div class="line"><span class="platform-mark platform-twitch" title="Twitch">T</span><span class="name orange">Kiro</span></div><p>JAJAJA nooo, cuidado con la lava 🔥</p></article>
+    <article class="msg" data-demo="true"><div class="line"><span class="platform-mark platform-youtube" title="YouTube">▶</span><span class="name pink">NereaPlay</span></div><p>Saludos desde España ❤️</p></article>
+    <article class="msg" data-demo="true"><div class="line"><span class="platform-mark platform-twitch" title="Twitch">T</span><span class="name purple">LunaPixel</span></div><p>Se viene momento épico.</p></article>
+  </section>
+  <section id="user-card" class="user-card" hidden></section>
+  <button id="jump-new" class="jump-new" hidden>↓ Mensajes nuevos</button>
+  <div class="bottom-note">Ctrl + Shift + I · Alternar ignorar clics</div>
+</main><script src="renderer.js"></script></body></html>

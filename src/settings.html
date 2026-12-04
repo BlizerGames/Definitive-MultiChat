@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ajustes · MultiChat Blizer</title><link rel="stylesheet" href="settings.css"></head><body>
+<header><div class="orb"></div><div><h1>Ajustes</h1><p>MultiChat Blizer · v2.5.0</p></div></header>
+<nav class="tabs" aria-label="Apartados de ajustes"><button type="button" class="tab active" data-tab="general">General</button><button type="button" class="tab" data-tab="login">Conexiones</button></nav>
+<main>
+  <div class="tab-panel active" id="tab-general">
+    <section class="group"><h2>Apariencia</h2><label for="opacity">Opacidad del fondo <output id="opval">30%</output></label><input id="opacity" type="range" min="0" max="100" value="30"><div class="scale"><span>Transparente</span><span>Opaco</span></div>
+    <label for="font-size">Tamaño de las letras <output id="fontval">12 px</output></label><input id="font-size" type="range" min="10" max="24" step="1" value="12"><div class="scale"><span>Pequeñas</span><span>Grandes</span></div>
+    <label for="message-spacing">Distancia entre mensajes <output id="spacingval">4 px</output></label><input id="message-spacing" type="range" min="0" max="20" step="1" value="4"><div class="scale"><span>Juntos</span><span>Separados</span></div>
+    <label for="bg">Color del fondo</label><select id="bg"><option value="dark">Oscuro</option><option value="purple">Morado</option><option value="blue">Azul</option><option value="clear">Negro suave</option></select>
+    <label for="density">Densidad de mensajes</label><select id="density"><option value="normal">Normal</option><option value="compact">Compacta (más mensajes)</option><option value="comfortable">Espaciada</option></select></section>
+    <section class="group"><h2>Tamaño de ventana</h2><div class="dimensions"><div><label for="width">Anchura (px)</label><input id="width" type="number" min="260" max="1000" step="10" value="390"></div><div><label for="height">Altura (px)</label><input id="height" type="number" min="220" max="1200" step="10" value="650"></div></div><button id="apply-size" class="secondary">Aplicar tamaño</button><p class="hint">También puedes arrastrar los bordes y las esquinas de la ventana del chat.</p></section>
+    <section class="group"><h2>Insignias</h2><label class="toggle-row" for="badge-all"><input id="badge-all" data-badge="showBadges" type="checkbox" checked> Mostrar insignias</label>
+      <div class="badge-options"><label class="toggle-row" for="badge-platform"><input id="badge-platform" data-badge="badgePlatform" type="checkbox" checked> Plataforma (Twitch, YouTube, Kick, TikTok)</label>
+      <label class="toggle-row" for="badge-sub"><input id="badge-sub" data-badge="badgeSub" type="checkbox" checked> Suscriptor / miembro</label>
+      <label class="toggle-row" for="badge-channel"><input id="badge-channel" data-badge="badgeChannel" type="checkbox" checked> Exclusivas del canal (bits, etc.)</label>
+      <label class="toggle-row" for="badge-global"><input id="badge-global" data-badge="badgeGlobal" type="checkbox" checked> Globales (moderador, VIP, Prime, verificado…)</label></div>
+      <p class="hint">Twitch, YouTube y Kick. TikTok no muestra insignias. Pulsa el nombre de alguien de Twitch para ver su tarjeta: perfil, si te sigue o está suscrito, y sus mensajes.</p></section>
+    <section class="group"><h2>Chat compartido de Twitch</h2><label class="toggle-row" for="show-source-avatar"><input id="show-source-avatar" type="checkbox" checked> Mostrar la foto del canal junto a cada nombre</label><p class="hint">Cuando haces stream compartido, cada mensaje muestra la foto de perfil del canal donde se escribió, igual que el chat de Twitch. Solo aparece durante una sesión de chat compartido.</p></section>
+    <section class="group"><h2>Modo juego</h2><label class="toggle-row" for="game-mode"><input id="game-mode" type="checkbox" checked> Priorizar la superposición sobre el juego</label><p class="hint">Activa la ventana siempre visible y en el nivel superior. Para verla sobre un juego, usa Pantalla completa sin bordes / Ventana sin bordes. Los juegos en pantalla completa exclusiva pueden ocultar cualquier overlay externo.</p></section>
+    <section class="group"><h2>Interacción</h2><button id="lock" class="secondary">🔓 Bloquear posición y tamaño</button><button id="clickthrough" class="secondary">Activar ignorar clics</button><p class="hint">Atajo global: Ctrl + Shift + I para alternar ignorar clics y recuperar el control.</p></section>
+  </div>
+  <div class="tab-panel" id="tab-login">
+    <p class="hint intro">No necesitas claves, cuentas de desarrollador ni iniciar sesión. Solo indica qué chat quieres leer y pulsa Conectar. La conexión se recuerda al reiniciar.</p>
+    <section class="group"><h2>Twitch</h2>
+      <label for="twitch-channels">Canal(es) de Twitch</label><input id="twitch-channels" type="text" autocomplete="off" placeholder="tucanal  (o canal1, canal2)">
+      <div class="platform-status" id="login-twitch-status">Preparado para conectar</div><button data-connect="twitch">Conectar con Twitch</button><button data-disconnect="twitch" class="secondary">Desconectar Twitch</button>
+      <p class="hint">Escribe el nombre de tu canal tal y como aparece en twitch.tv/<em>nombre</em>. Se lee el chat público en modo solo lectura: mensajes, emotes, suscripciones, raids y bits. Los canjes de puntos solo aparecen si incluyen mensaje.</p></section>
+    <section class="group"><h2>YouTube</h2>
+      <label for="youtube-source">Tu canal o directo</label><input id="youtube-source" type="text" autocomplete="off" placeholder="@tucanal  o  URL del directo  o  ID del video">
+      <div class="platform-status" id="login-youtube-status">Preparado para conectar</div><button data-connect="youtube">Conectar con YouTube</button><button data-disconnect="youtube" class="secondary">Desconectar YouTube</button>
+      <p class="hint">Con <strong>@tucanal</strong> la app espera sola a que empieces un directo y se engancha a su chat. Si lo prefieres, pega la URL del directo o el ID del video. Función no oficial: si YouTube cambia su sistema interno puede dejar de funcionar hasta que se actualice la app.</p></section>
+    <section class="group"><h2>Kick</h2>
+      <label for="kick-channel">Canal de Kick</label><input id="kick-channel" type="text" autocomplete="off" placeholder="tucanal  (o URL kick.com/tucanal)">
+      <div class="platform-status" id="login-kick-status">Preparado para conectar</div><button data-connect="kick">Conectar con Kick</button><button data-disconnect="kick" class="secondary">Desconectar Kick</button>
+      <p class="hint">Escribe el nombre de tu canal tal y como aparece en kick.com/<em>nombre</em>. Se leen mensajes, emotes, suscripciones, regalos de subs, raids y Kicks. La app abre el chat público de Kick en segundo plano (sin vídeo ni sonido), así que no hace falta iniciar sesión.</p></section>
+    <section class="group"><h2>TikTok LIVE</h2>
+      <label for="tiktok-user">Tu usuario de TikTok</label><input id="tiktok-user" type="text" autocomplete="off" placeholder="@tuusuario  (o URL de tu perfil)">
+      <div class="platform-status" id="login-tiktok-status">Preparado para conectar</div><button data-connect="tiktok">Conectar con TikTok</button><button data-disconnect="tiktok" class="secondary">Desconectar TikTok</button>
+      <p class="hint">La app espera sola a que empieces un LIVE y se engancha a sus comentarios. Función no oficial: TikTok no ofrece una forma pública de leer el chat, así que se lee su web en segundo plano (sin vídeo ni sonido). Si TikTok cambia su web puede dejar de funcionar hasta que se actualice la app.</p></section>
+    <section class="group"><h2>Diagnóstico</h2><button id="open-debug-log" class="secondary">Abrir registro de diagnóstico</button><p class="hint">Archivo con datos técnicos de las conexiones (códigos y pasos, nunca mensajes del chat). Útil si alguna plataforma falla o se queda parada.</p></section>
+  </div>
+  <p class="footnote">Puedes elegir qué insignias se muestran junto al nombre en General → Insignias. No se muestran insignias ni etiquetas de rol.</p>
+</main><script src="settings.js"></script></body></html>
