@@ -1,5 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
-const allowedEvents = ['settings-changed','settings-initial','position-lock-changed','click-through-changed','chat-message','seven-tv-emotes','twitch-badges','source-avatar','platform-status','connection-config-saved'];
+const allowedEvents = ['settings-changed','settings-initial','position-lock-changed','click-through-changed','chat-message','seven-tv-emotes','twitch-badges','source-avatar','platform-status','connection-config-saved','update-status'];
 contextBridge.exposeInMainWorld('blizer', {
   openSettings: () => ipcRenderer.send('open-settings'),
   closeChat: () => ipcRenderer.send('close-chat'),
@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('blizer', {
   connectPlatform: (platform) => ipcRenderer.send('connect-platform', platform),
   disconnectPlatform: (platform) => ipcRenderer.send('disconnect-platform', platform),
   openDebugLog: () => ipcRenderer.send('open-debug-log'),
+  installUpdate: () => ipcRenderer.send('install-update'),
   startWindowOperation: (value) => ipcRenderer.send('window-operation-start', value),
   updateWindowOperation: (value) => ipcRenderer.send('window-operation-update', value),
   endWindowOperation: () => ipcRenderer.send('window-operation-end'),

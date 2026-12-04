@@ -1,11 +1,13 @@
 {
-  "name": "multichat-blizer",
-  "version": "2.5.0",
+  "name": "definitive-multichat",
+  "version": "3.0.0",
   "description": "Overlay de chat de Twitch, YouTube, Kick y TikTok para Windows. Sin claves API ni cuentas de desarrollador.",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis"
+    "test": "node tests/readers.test.cjs && node tests/new-features.test.cjs",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
   },
   "devDependencies": {
     "electron": "^38.2.0",
@@ -13,14 +15,14 @@
   },
   "build": {
     "appId": "com.multichatblizer.app",
-    "productName": "MultiChat Blizer",
+    "productName": "Definitive MultiChat",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "src/**/*",
-      "package.json",
-      "README.md"
+      "package.json"
     ],
     "asar": true,
     "win": {
@@ -32,7 +34,8 @@
           ]
         }
       ],
-      "artifactName": "MultiChat-Blizer-Setup-${version}.${ext}"
+      "artifactName": "Definitive-MultiChat-Setup-${version}.${ext}",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -40,7 +43,27 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "MultiChat Blizer"
-    }
+      "shortcutName": "Definitive MultiChat",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "BlizerGames",
+        "repo": "Definitive-MultiChat",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "author": "BlizerGames",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BlizerGames/Definitive-MultiChat.git"
   }
 }

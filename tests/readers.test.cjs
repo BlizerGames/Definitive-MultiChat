@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
-const tw = require('../src/twitch.cjs');
-const yt = require('../src/youtube.cjs');
+const tw = require('../src/platforms/twitch.cjs');
+const yt = require('../src/platforms/youtube.cjs');
 let n = 0; const ok = (name) => console.log(`  ✔ ${name}`, ++n && '');
 
 (async () => {

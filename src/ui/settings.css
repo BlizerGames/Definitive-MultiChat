@@ -8,3 +8,6 @@ input[type=text],input[type=password]{width:100%;background:#24212e;color:#f5f0f
 [hidden]{display:none!important}
 
 .badge-options{margin-left:14px}.badge-options.disabled{opacity:.45;pointer-events:none}
+
+header .logo{width:34px;height:34px;border-radius:8px}
+.update-banner{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#2a1f45;border-bottom:1px solid #a970ff44;font-size:12px}.update-banner[hidden]{display:none}.update-banner span{flex:1}.update-banner button{width:auto;margin:0;padding:6px 10px}

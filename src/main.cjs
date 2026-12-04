@@ -1,11 +1,11 @@
 const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, powerMonitor } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
-const { createTwitchReader } = require('./twitch.cjs');
-const { createYoutubeReader } = require('./youtube.cjs');
-const { createWebPageReader } = require('./webpage-reader.cjs');
-const { kickAdapter } = require('./kick.cjs');
-const { tiktokAdapter } = require('./tiktok.cjs');
+const { createTwitchReader } = require('./platforms/twitch.cjs');
+const { createYoutubeReader } = require('./platforms/youtube.cjs');
+const { createWebPageReader } = require('./platforms/webpage-reader.cjs');
+const { kickAdapter } = require('./platforms/kick.cjs');
+const { tiktokAdapter } = require('./platforms/tiktok.cjs');
 const { openHiddenPage } = require('./hidden-page.cjs');
 
 let chatWin;
@@ -29,9 +29,21 @@ let connectionConfig = { twitchChannels: '', youtubeSource: '', kickChannel: '',
 // Último estado de cada plataforma, para que Ajustes y el chat lo muestren aunque se abran después.
 const lastStatus = {};
 
+const APP_ICON = path.join(__dirname, 'ui', 'icon.png');
 const configDir = () => app.getPath('userData');
+// La app se llamaba "MultiChat Blizer": la primera vez se copian sus ajustes (canales, apariencia, posición).
+function migrateOldSettings() {
+  try {
+    if (fs.existsSync(configPath())) return;
+    for (const name of ['MultiChat Blizer', 'multichat-blizer']) {
+      const old = path.join(app.getPath('appData'), name, 'settings.json');
+      if (fs.existsSync(old)) { fs.mkdirSync(configDir(), { recursive: true }); fs.copyFileSync(old, configPath()); return; }
+    }
+  } catch (_) {}
+}
 const configPath = () => path.join(configDir(), 'settings.json');
 function loadConfig() {
+  migrateOldSettings();
   try {
     const saved = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
     currentSettings = { ...currentSettings, ...(saved.appearance || {}) };
@@ -85,11 +97,12 @@ function createChatWindow() {
     show: false, autoHideMenuBar: true,
     // backgroundThrottling: false → el overlay sigue pintando mensajes aunque Windows lo considere "en segundo plano"
     // (por ejemplo con un juego a pantalla completa delante o la ventana minimizada).
+    icon: APP_ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
   chatWin.setAlwaysOnTop(true, 'screen-saver');
   chatWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  chatWin.loadFile(path.join(__dirname, 'index.html'));
+  chatWin.loadFile(path.join(__dirname, 'ui', 'index.html'));
   chatWin.once('ready-to-show', () => {
     chatWin.show(); chatWin.webContents.send('settings-changed', currentSettings); chatWin.webContents.send('position-lock-changed', locked); chatWin.setResizable(!locked);
     replayStatuses(sendToChat);
@@ -107,7 +120,8 @@ function createChatWindow() {
   });
 }
 function sendSettingsInitial() {
-  sendToSettings('settings-initial', { appearance: currentSettings, connections: connectionConfig });
+  sendToSettings('settings-initial', { appearance: currentSettings, connections: connectionConfig, version: app.getVersion() });
+  if (updateState) sendToSettings('update-status', updateState);
   replayStatuses(sendToSettings);
 }
 function createSettingsWindow() {
@@ -118,11 +132,11 @@ function createSettingsWindow() {
     return;
   }
   settingsWin = new BrowserWindow({
-    width: 430, height: 820, minWidth: 370, minHeight: 600, title: 'Ajustes · MultiChat Blizer',
+    width: 430, height: 820, minWidth: 370, minHeight: 600, title: 'Ajustes · Definitive MultiChat', icon: APP_ICON,
     parent: chatWin || undefined, show: false, resizable: true, autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false }
   });
-  settingsWin.loadFile(path.join(__dirname, 'settings.html'));
+  settingsWin.loadFile(path.join(__dirname, 'ui', 'settings.html'));
   settingsWin.once('ready-to-show', () => { settingsWin.show(); sendSettingsInitial(); });
   settingsWin.on('close', (event) => {
     if (app.isQuiting || !chatWin) return;
@@ -175,6 +189,7 @@ function disconnectPlatform(platform) {
 app.whenReady().then(() => {
   loadConfig();
   createChatWindow();
+  startAutoUpdates();
   // Reconexión automática: solo si la plataforma estaba conectada al cerrar la app.
   setTimeout(() => {
     for (const [platform, p] of Object.entries(PLATFORMS)) if (connectionConfig[p.enabled] && connectionConfig[p.field]) readers[platform].connect(connectionConfig[p.field]);
@@ -191,11 +206,29 @@ app.whenReady().then(() => {
   });
 });
 ipcMain.on('open-settings', () => createSettingsWindow());
+
+// Actualizaciones automáticas: la app instalada busca la última versión publicada en GitHub Releases,
+// la descarga en segundo plano y la instala al cerrar (o al pulsar "Reiniciar y actualizar" en Ajustes).
+let updateState = null;
+let autoUpdater = null;
+function setUpdateState(state) { updateState = state; sendToSettings('update-status', state); }
+function startAutoUpdates() {
+  if (!app.isPackaged) return;
+  try { ({ autoUpdater } = require('electron-updater')); } catch (e) { debugLog('actualizador no disponible: ' + e.message); return; }
+  autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-available', info => setUpdateState({ state: 'downloading', version: info.version }));
+  autoUpdater.on('update-downloaded', info => setUpdateState({ state: 'ready', version: info.version }));
+  autoUpdater.on('error', e => debugLog('actualizador: ' + (e && e.message ? e.message.split('\n')[0] : 'error')));
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 15000);
+  setInterval(check, 6 * 60 * 60 * 1000);
+}
+ipcMain.on('install-update', () => { if (autoUpdater && updateState?.state === 'ready') { app.isQuiting = true; autoUpdater.quitAndInstall(); } });
 // Tarjeta de usuario de Twitch dentro del chat. La tarjeta oficial de Twitch no funciona sin iniciar sesión
 // (falla su comprobación de integridad), así que se usan datos públicos de IVR, sin clave.
 const okLogin = v => /^[a-z0-9_]{1,25}$/.test(v);
 async function ivrJson(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'MultiChatBlizer/2.5' }, signal: AbortSignal.timeout(9000) });
+  const r = await fetch(url, { headers: { 'User-Agent': 'DefinitiveMultiChat/' + app.getVersion() }, signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }

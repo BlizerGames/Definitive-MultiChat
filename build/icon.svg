@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#231c33"/><stop offset="1" stop-color="#0c0a12"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e0f5"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#bg)"/>
+  <rect x="33" y="33" width="958" height="958" rx="215" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
+  <path d="M322 250h380a110 110 0 0 1 110 110v220a110 110 0 0 1-110 110H430l-118 96c-12 10-30 1-27-14l17-82a110 110 0 0 1-90-108V360a110 110 0 0 1 110-110z" fill="url(#bubble)"/>
+  <g>
+    <circle cx="312" cy="355" r="25" fill="#9146ff"/><rect x="362" y="337" width="360" height="36" rx="18" fill="#2b2440"/>
+    <circle cx="312" cy="435" r="25" fill="#ff2d4f"/><rect x="362" y="417" width="270" height="36" rx="18" fill="#2b2440"/>
+    <circle cx="312" cy="515" r="25" fill="#3ad61b"/><rect x="362" y="497" width="390" height="36" rx="18" fill="#2b2440"/>
+    <circle cx="312" cy="595" r="25" fill="#16c9d6"/><rect x="362" y="577" width="220" height="36" rx="18" fill="#2b2440"/>
+  </g>
+</svg>

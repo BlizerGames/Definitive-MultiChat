@@ -10,7 +10,7 @@ function prepareSession(partition) {
   if (preparedSessions.has(partition)) return ses;
   preparedSessions.add(partition);
   // Agente de usuario de Chrome normal (sin la marca "Electron"), como un navegador corriente.
-  ses.setUserAgent(app.userAgentFallback.replace(/\s(Electron|multichat-blizer|MultiChat Blizer)\/\S+/gi, ''));
+  ses.setUserAgent(app.userAgentFallback.replace(/\s(Electron|multichat-blizer|MultiChat Blizer|definitive-multichat|Definitive MultiChat)\/\S+/gi, ''));
   ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   // Solo interesa el texto del chat: se bloquea vídeo, audio, imágenes y fuentes para gastar lo mínimo.
   ses.webRequest.onBeforeRequest((details, cb) => {

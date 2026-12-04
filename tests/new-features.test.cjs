@@ -1,10 +1,10 @@
 // Pruebas de v2.4: guardianes anti-congelación, Kick y TikTok.
 const assert = require('node:assert/strict');
-const tw = require('../src/twitch.cjs');
-const yt = require('../src/youtube.cjs');
-const kick = require('../src/kick.cjs');
-const tt = require('../src/tiktok.cjs');
-const { createWebPageReader } = require('../src/webpage-reader.cjs');
+const tw = require('../src/platforms/twitch.cjs');
+const yt = require('../src/platforms/youtube.cjs');
+const kick = require('../src/platforms/kick.cjs');
+const tt = require('../src/platforms/tiktok.cjs');
+const { createWebPageReader } = require('../src/platforms/webpage-reader.cjs');
 let n = 0; const ok = (name) => console.log(`  ✔ ${name}`, ++n && '');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 

@@ -47,3 +47,5 @@ img.badge{width:auto;max-width:30px;object-fit:contain}
 .card-section{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#aaa6b8;border-top:1px solid #ffffff18;padding-top:7px}
 .card-history{flex:1;min-height:0;overflow-y:auto;color:#aaa6b8}.card-history p{margin:0 0 5px;color:#f2f1f7;line-height:1.35;overflow-wrap:anywhere}.card-history time{color:#8f8aa0;font-size:10px;margin-right:6px}
 .card-official{border:1px solid #b68cff66;border-radius:6px;background:#6d3fd655;color:#fff;padding:6px;cursor:pointer;font-weight:700}.card-official:hover{background:#6d3fd6aa}
+
+.brand .logo{width:18px;height:18px;border-radius:4px}

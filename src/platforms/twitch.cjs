@@ -135,7 +135,7 @@ function normalizeSevenTvSet(payload) {
   return map;
 }
 async function fetchJson(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'MultiChatBlizer/2.0' }, signal: AbortSignal.timeout(9000) });
+  const r = await fetch(url, { headers: { 'User-Agent': 'DefinitiveMultiChat/3.0' }, signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
@@ -146,7 +146,7 @@ async function fetchJson(url) {
 // Se prueban en cadena; si todos fallan, simplemente no se muestra foto (el chat sigue igual).
 const isHttps = u => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(u.trim());
 async function fetchText(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'MultiChatBlizer/2.0' }, signal: AbortSignal.timeout(9000) });
+  const r = await fetch(url, { headers: { 'User-Agent': 'DefinitiveMultiChat/3.0' }, signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.text();
 }

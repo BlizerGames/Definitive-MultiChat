@@ -45,7 +45,15 @@ function updatePlatformStatus(payload) {
     const el = $(id); if (!el) return; el.textContent = text; el.dataset.state = payload.status;
   });
 }
+window.blizer.on('update-status', s => {
+  const banner = $('update-banner'); if (!s || !s.version) return;
+  banner.hidden = false;
+  $('update-text').textContent = s.state === 'ready' ? `Versión ${s.version} lista. Se instalará al cerrar la app.` : `Descargando la versión ${s.version}…`;
+  $('update-install').hidden = s.state !== 'ready';
+});
+$('update-install').addEventListener('click', () => window.blizer.installUpdate());
 window.blizer.on('settings-initial', async initial => {
+  if (initial.version) $('app-version').textContent = 'Definitive MultiChat · v' + initial.version;
   if (initial?.appearance) {
     settings = { ...settings, ...initial.appearance };
     $('opacity').value = settings.opacity; $('bg').value = settings.bg; $('density').value = settings.density; $('font-size').value = settings.fontSize || 12; $('message-spacing').value = settings.messageSpacing ?? 4; $('game-mode').checked = settings.gameMode !== false; $('show-source-avatar').checked = settings.showSourceAvatar !== false; document.querySelectorAll('[data-badge]').forEach(i => { i.checked = settings[i.dataset.badge] !== false; }); updateBadgeOptions(); $('opval').textContent = `${settings.opacity}%`; $('fontval').textContent = `${settings.fontSize || 12} px`; $('spacingval').textContent = `${settings.messageSpacing ?? 4} px`;
