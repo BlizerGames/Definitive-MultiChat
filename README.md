@@ -1,65 +1,73 @@
 <p align="center"><img src="build/icon.png" width="128" alt="Definitive MultiChat"></p>
 <h1 align="center">Definitive MultiChat</h1>
-<p align="center">Chat de <b>Twitch, YouTube, Kick y TikTok</b> en una sola ventana flotante para Windows.<br>Sin claves API, sin cuentas de desarrollador y sin cuotas: escribe tu canal y pulsa Conectar.</p>
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
+<p align="center"><b>Twitch, YouTube, Kick and TikTok</b> chat in a single floating window for Windows.<br>No API keys, no developer accounts, no quotas: type your channel and press Connect.</p>
 
-<p align="center"><a href="https://github.com/BlizerGames/Definitive-MultiChat/releases/latest"><b>⬇ Descargar la última versión para Windows</b></a></p>
+<p align="center"><a href="https://github.com/BlizerGames/Definitive-MultiChat/releases/latest"><b>⬇ Download the latest version for Windows</b></a></p>
 
-## Instalación
-1. Abre la [página de la última versión](https://github.com/BlizerGames/Definitive-MultiChat/releases/latest) y descarga **Definitive-MultiChat-Setup-X.Y.Z.exe**.
-2. Ejecútalo. Si Windows muestra «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas** (la app no tiene firma digital de pago).
-3. Se crea un acceso directo en el escritorio y en el menú Inicio.
+## Install
+1. Open the [latest release page](https://github.com/BlizerGames/Definitive-MultiChat/releases/latest) and download **Definitive-MultiChat-Setup-X.Y.Z.exe**.
+2. Run it. If Windows shows "Windows protected your PC", click **More info → Run anyway** (the app has no paid code-signing certificate).
+3. Shortcuts are created on the desktop and in the Start menu.
 
-**Se actualiza sola.** Al abrirse busca la última versión, la descarga en segundo plano y la instala al cerrar la app. No hay que volver a descargar nada.
+**It updates itself.** On startup it checks for the latest version, downloads it in the background and installs it when you close the app. No need to download anything again.
 
-Si tenías *MultiChat Blizer*, el instalador lo sustituye y conserva tus ajustes.
+**Languages:** English, Spanish, French, Italian and German. The installer and the app use your Windows language; you can change it in Settings → General → Language.
 
-## Uso
-1. Abre la app → ⚙ Ajustes → **Conexiones**.
-2. **Twitch:** tu canal (`tucanal`, o varios separados por comas).
-3. **YouTube:** `@tucanal` (espera sola a que empieces directo) o la URL / ID del directo.
-4. **Kick:** `tucanal` o `kick.com/tucanal`.
-5. **TikTok:** tu `@usuario` (espera sola a que empieces un LIVE).
-6. La conexión se recuerda y se reconecta sola al abrir la app.
+If you had *MultiChat Blizer*, the installer replaces it and keeps your settings.
 
-Otras funciones: modo juego, bloqueo de posición, ignorar clics (**Ctrl+Shift+I**), emotes de Twitch y 7TV, insignias configurables (Ajustes → General → Insignias) y tarjeta de usuario de Twitch al pulsar un nombre.
+## Usage
+1. Open the app → ⚙ Settings → **Connections**.
+2. **Twitch:** your channel (`yourchannel`, or several separated by commas).
+3. **YouTube:** `@yourchannel` (it waits until you go live) or the live URL / video ID.
+4. **Kick:** `yourchannel` or `kick.com/yourchannel`.
+5. **TikTok:** your `@username` (it waits until you start a LIVE).
+6. Connections are remembered and reconnect automatically when the app opens.
 
-## Qué se recibe
+The header indicator shows **ONLINE** when any connected platform has a live stream and **OFFLINE** when none does.
+
+Other features: game mode, position lock, click-through (**Ctrl+Shift+I**), Twitch and 7TV emotes, configurable badges (Settings → General → Badges) and a Twitch user card when you click a name.
+
+## What you get
 | | Twitch | YouTube | Kick | TikTok |
 |---|---|---|---|---|
-| Mensajes y emotes | ✔ (emotes Twitch + 7TV) | ✔ (incluye emotes personalizados del canal) | ✔ (emotes del canal) | ✔ (texto y emojis) |
-| Suscripciones / membresías | ✔ subs, resubs, regalos | ✔ nuevos miembros, regalos de membresía | ✔ subs y regalos de subs | — |
+| Messages and emotes | ✔ (Twitch + 7TV emotes) | ✔ (including channel custom emojis) | ✔ (channel emotes) | ✔ (text and emojis) |
+| Subscriptions / memberships | ✔ subs, resubs, gifts | ✔ new members, gifted memberships | ✔ subs and gifted subs | — |
 | Raids | ✔ | — | ✔ (hosts) | — |
-| Bits / Super Chat / regalos | ✔ bits | ✔ Super Chat y Super Stickers | ✔ Kicks | Regalos, si la web los muestra en el chat |
-| Canjes de puntos | Solo los que incluyen mensaje | — | — | — |
+| Bits / Super Chat / gifts | ✔ bits | ✔ Super Chat and Super Stickers | ✔ Kicks | Gifts, if the website shows them in chat |
+| Channel point redemptions | Only those with a message | — | — | — |
 
-**Limitación sin API (Twitch):** los canjes de puntos sin texto no aparecen, porque Twitch solo los envía a aplicaciones autorizadas.
+**Limitation without an API (Twitch):** redemptions without text don't appear, because Twitch only sends them to authorized apps.
 
-## Avisos
-- **YouTube, Kick y TikTok son funciones no oficiales:** se lee el mismo chat público que ve el navegador. Si cambian su web, pueden dejar de funcionar hasta la siguiente actualización (que llega sola).
-- **7TV** e **IVR** son APIs públicas sin clave. Si no responden, el chat sigue funcionando sin esos extras.
+## Notes
+- **YouTube, Kick and TikTok support is unofficial:** the app reads the same public chat your browser sees. If they change their website, it may stop working until the next update (which arrives automatically).
+- **7TV** and **IVR** are public APIs that need no key. If they don't respond, chat keeps working without those extras.
 
-Historial completo de cambios: [CHANGELOG.md](CHANGELOG.md).
+Full changelog (Spanish): [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Para desarrolladores
-Requiere Windows 10/11 y [Node.js LTS](https://nodejs.org/).
+## For developers
+Requires Windows 10/11 and [Node.js LTS](https://nodejs.org/).
 
-| Carpeta / archivo | Contenido |
+| Folder / file | Contents |
 |---|---|
-| `src/main.cjs` | Proceso principal: ventanas, ajustes, conexiones y actualizaciones |
-| `src/preload.cjs`, `src/webchat-preload.cjs`, `src/hidden-page.cjs` | Puente seguro con la interfaz y lectura de páginas ocultas (Kick, TikTok) |
-| `src/platforms/` | Lectores de Twitch, YouTube, Kick y TikTok |
-| `src/ui/` | Interfaz del chat y de Ajustes |
-| `build/` | Icono de la app (SVG, PNG e ICO) |
-| `scripts/` | Atajos para Windows |
-| `tests/` | Pruebas (`npm test`) |
+| `src/main.cjs` | Main process: windows, settings, connections, ONLINE/OFFLINE and updates |
+| `src/preload.cjs`, `src/webchat-preload.cjs`, `src/hidden-page.cjs` | Secure bridge to the UI and reading of hidden pages (Kick, TikTok) |
+| `src/platforms/` | Twitch, YouTube, Kick and TikTok readers |
+| `src/ui/` | Chat and Settings UI (`i18n.js` translates each window) |
+| `src/i18n.cjs`, `src/locales.cjs` | Languages: the Spanish text is the key and `locales.cjs` holds the English, French, Italian and German translations |
+| `build/` | App icon (SVG, PNG and ICO) |
+| `scripts/` | Windows shortcuts |
+| `tests/` | Tests (`npm test`) |
 
-- `npm install` y después `npm start` (o `scripts/abrir-en-desarrollo.bat`): abre la app sin instalar.
-- `npm test`: pruebas de los lectores y de los guardianes anti-congelación.
-- `scripts/crear-instalador.bat`: crea un instalador local en `release/` sin publicarlo.
+- `npm install`, then `npm start` (or `scripts/abrir-en-desarrollo.bat`): runs the app without installing.
+- `npm test`: reader and anti-freeze watchdog tests.
+- `scripts/crear-instalador.bat`: builds a local installer in `release/` without publishing it.
 
-### Publicar una versión nueva
-1. Sube `version` en `package.json` (por ejemplo 3.0.0 → 3.0.1) y añade la entrada en `CHANGELOG.md`.
-2. Ejecuta `scripts/publicar-version.bat` (necesita [GitHub CLI](https://cli.github.com/) con la sesión iniciada: `gh auth login`).
-3. Se pasan las pruebas, se crea el instalador y se publica en GitHub Releases. Las apps instaladas lo descargan solas.
+### Publishing a new version
+1. Bump `version` in `package.json` and add an entry to `CHANGELOG.md`.
+2. Run `scripts/publicar-version.bat` (requires [GitHub CLI](https://cli.github.com/) signed in: `gh auth login`).
+3. Tests run, the installer is built and published to GitHub Releases. Installed apps download it automatically.
+
+To add a new text: write it in Spanish wrapped in `t('…')` and add its row to `src/locales.cjs`.

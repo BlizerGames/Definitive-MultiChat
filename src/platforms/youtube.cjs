@@ -5,6 +5,7 @@
 // v2.3: desde octubre de 2025 YouTube ya no deja el chat en la página normal del video. Ahora se lee la
 // página del chat en ventana emergente (live_chat?v=ID&is_popout=1), que sí incluye el chat y el primer token.
 'use strict';
+const { t: tr, tp } = require('../i18n.cjs');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const PAGE_HEADERS = { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8', 'Cookie': 'SOCS=CAI; CONSENT=YES+cb' };
@@ -115,16 +116,16 @@ function parseChatItemInner(item) {
     return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', text: `💎 Super Sticker ${simple(r.purchaseAmountText)}${alt ? ` · ${alt}` : ''}`, event: true, eventType: 'superStickerEvent', timestamp: ts(r) };
   }
   if ((r = item.liveChatMembershipItemRenderer)) {
-    const sub = simple(r.headerSubtext) || 'se ha unido como miembro';
+    const sub = simple(r.headerSubtext) || tr('se ha unido como miembro');
     const extra = runsToText(r.message?.runs).text;
     return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', text: extra ? `${sub}: ${extra}` : sub, event: true, eventType: 'membershipEvent', timestamp: ts(r) };
   }
   if ((r = item.liveChatSponsorshipsGiftPurchaseAnnouncementRenderer)) {
     const h = r.header?.liveChatSponsorshipsHeaderRenderer || {};
-    return { platform: 'youtube', user: simple(h.authorName) || 'YouTube', color: '', text: simple(h.primaryText) || 'ha regalado membresías', event: true, eventType: 'membershipGiftEvent', timestamp: ts(r) };
+    return { platform: 'youtube', user: simple(h.authorName) || 'YouTube', color: '', text: simple(h.primaryText) || tr('ha regalado membresías'), event: true, eventType: 'membershipGiftEvent', timestamp: ts(r) };
   }
   if ((r = item.liveChatSponsorshipsGiftRedemptionAnnouncementRenderer)) {
-    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', text: simple(r.message) || 'ha recibido una membresía de regalo', event: true, eventType: 'membershipGiftReceivedEvent', timestamp: ts(r) };
+    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', text: simple(r.message) || tr('ha recibido una membresía de regalo'), event: true, eventType: 'membershipGiftReceivedEvent', timestamp: ts(r) };
   }
   return null;
 }
@@ -206,7 +207,7 @@ function createYoutubeReader({ emit, status, log = () => {}, refresh = REFRESH, 
             if (looksLikeConsent(html, res.url)) { log('consent en /live'); status('error', REASONS.consent); await sleep(30000); continue; }
             videoId = findLiveVideoId(html);
             log(`directo encontrado: ${videoId || 'ninguno'}`);
-            if (!videoId) { status('connecting', 'Esperando a que empieces un directo…'); await sleep(30000); continue; }
+            if (!videoId) { status('connecting', tr('Esperando a que empieces un directo…')); await sleep(30000); continue; }
           }
           const { res, html } = await getPage(chatPageUrl(videoId));
           if (!alive()) return;
@@ -215,14 +216,14 @@ function createYoutubeReader({ emit, status, log = () => {}, refresh = REFRESH, 
           if (!page.ok) {
             log(`página del chat no válida: ${page.reason}`);
             noChatTimes++;
-            status(page.reason === 'consent' || noChatTimes >= 3 ? 'error' : 'connecting', `${REASONS[page.reason]} Reintentando…`);
+            status(page.reason === 'consent' || noChatTimes >= 3 ? 'error' : 'connecting', `${tr(REASONS[page.reason])} ${tr('Reintentando…')}`);
             if (source.kind === 'channel') videoId = null;
             await sleep(30000); continue;
           }
           const t = Date.now();
           session = { ...page, startedAt: t, lastItemAt: t }; failures = 0; noChatTimes = 0;
           log(`chat listo: ${page.actions.length} acciones iniciales, clientVersion=${page.clientVersion}`);
-          status('connected', 'Chat de YouTube conectado.');
+          status('connected', tr('Chat de YouTube conectado.'));
           // En la primera conexión solo se muestra el historial de los últimos 30 s; al renovar, lo que no se haya visto.
           const cutoff = firstSession ? t - 30000 : t - 10 * 60 * 1000;
           firstSession = false;
@@ -241,7 +242,7 @@ function createYoutubeReader({ emit, status, log = () => {}, refresh = REFRESH, 
           if (session.fallback) { log('token "chat en directo" sin respuesta; usando chat destacado'); session.continuation = session.fallback; session.fallback = null; continue; }
           log('sin continuación: directo terminado o chat cerrado');
           session = null; if (source.kind === 'channel') videoId = null;
-          status('connecting', 'El directo terminó o el chat se cerró. Buscando de nuevo…'); await sleep(30000); continue;
+          status('connecting', tr('El directo terminó o el chat se cerró. Buscando de nuevo…')); await sleep(30000); continue;
         }
         session.continuation = next; session.fallback = null; failures = 0;
         if (items.length) session.lastItemAt = Date.now();
@@ -251,7 +252,7 @@ function createYoutubeReader({ emit, status, log = () => {}, refresh = REFRESH, 
         if (!alive()) return;
         failures++; log(`error: ${e.message} (fallo ${failures})`);
         if (failures >= 3) session = null;
-        status(failures >= 3 ? 'error' : 'connecting', `No se pudo conectar con YouTube (${e.message}). Reintentando…`);
+        status(failures >= 3 ? 'error' : 'connecting', tr('No se pudo conectar con YouTube ({error}). Reintentando…', { error: e.message }));
         await sleep(Math.min(30000, 3000 * failures));
       }
     }
@@ -259,16 +260,16 @@ function createYoutubeReader({ emit, status, log = () => {}, refresh = REFRESH, 
   return {
     connect(input) {
       const source = resolveSource(input);
-      if (!source) { status('error', 'Escribe tu @usuario de YouTube, la URL del directo o el ID del video.'); return false; }
+      if (!source) { status('error', tr('Escribe tu @usuario de YouTube, la URL del directo o el ID del video.')); return false; }
       this.disconnect(true); const gen = ++generation; seen.clear(); forceRefresh = false;
       log(`--- conectar: ${source.kind} ${source.videoId || source.url}`);
-      status('connecting', 'Buscando el chat de YouTube…'); run(source, gen); return true;
+      status('connecting', tr('Buscando el chat de YouTube…')); run(source, gen); return true;
     },
     // Tras reanudar el equipo: renueva la sesión al momento en vez de esperar al siguiente fallo.
     reconnect() { forceRefresh = true; interrupt(); },
     disconnect(silent) {
       generation++; interrupt();   // despierta el bucle anterior para que termine (antes se quedaba esperando para siempre)
-      if (!silent) status('disconnected', 'YouTube desconectado.');
+      if (!silent) status('disconnected', tr('YouTube desconectado.'));
     }
   };
 }

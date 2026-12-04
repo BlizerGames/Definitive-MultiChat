@@ -5,6 +5,7 @@
 <nav class="tabs" aria-label="Apartados de ajustes"><button type="button" class="tab active" data-tab="general">General</button><button type="button" class="tab" data-tab="login">Conexiones</button></nav>
 <main>
   <div class="tab-panel active" id="tab-general">
+    <section class="group"><h2>Idioma</h2><select id="language" aria-label="Idioma"><option value="auto">Automático (idioma de Windows)</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></section>
     <section class="group"><h2>Apariencia</h2><label for="opacity">Opacidad del fondo <output id="opval">30%</output></label><input id="opacity" type="range" min="0" max="100" value="30"><div class="scale"><span>Transparente</span><span>Opaco</span></div>
     <label for="font-size">Tamaño de las letras <output id="fontval">12 px</output></label><input id="font-size" type="range" min="10" max="24" step="1" value="12"><div class="scale"><span>Pequeñas</span><span>Grandes</span></div>
     <label for="message-spacing">Distancia entre mensajes <output id="spacingval">4 px</output></label><input id="message-spacing" type="range" min="0" max="20" step="1" value="4"><div class="scale"><span>Juntos</span><span>Separados</span></div>
@@ -26,20 +27,20 @@
     <section class="group"><h2>Twitch</h2>
       <label for="twitch-channels">Canal(es) de Twitch</label><input id="twitch-channels" type="text" autocomplete="off" placeholder="tucanal  (o canal1, canal2)">
       <div class="platform-status" id="login-twitch-status">Preparado para conectar</div><button data-connect="twitch">Conectar con Twitch</button><button data-disconnect="twitch" class="secondary">Desconectar Twitch</button>
-      <p class="hint">Escribe el nombre de tu canal tal y como aparece en twitch.tv/<em>nombre</em>. Se lee el chat público en modo solo lectura: mensajes, emotes, suscripciones, raids y bits. Los canjes de puntos solo aparecen si incluyen mensaje.</p></section>
+      <p class="hint">Escribe el nombre de tu canal tal y como aparece en twitch.tv/nombre. Se lee el chat público en modo solo lectura: mensajes, emotes, suscripciones, raids y bits. Los canjes de puntos solo aparecen si incluyen mensaje.</p></section>
     <section class="group"><h2>YouTube</h2>
       <label for="youtube-source">Tu canal o directo</label><input id="youtube-source" type="text" autocomplete="off" placeholder="@tucanal  o  URL del directo  o  ID del video">
       <div class="platform-status" id="login-youtube-status">Preparado para conectar</div><button data-connect="youtube">Conectar con YouTube</button><button data-disconnect="youtube" class="secondary">Desconectar YouTube</button>
-      <p class="hint">Con <strong>@tucanal</strong> la app espera sola a que empieces un directo y se engancha a su chat. Si lo prefieres, pega la URL del directo o el ID del video. Función no oficial: si YouTube cambia su sistema interno puede dejar de funcionar hasta que se actualice la app.</p></section>
+      <p class="hint">Con @tucanal la app espera sola a que empieces un directo y se engancha a su chat. Si lo prefieres, pega la URL del directo o el ID del video. Función no oficial: si YouTube cambia su sistema interno puede dejar de funcionar hasta que se actualice la app.</p></section>
     <section class="group"><h2>Kick</h2>
       <label for="kick-channel">Canal de Kick</label><input id="kick-channel" type="text" autocomplete="off" placeholder="tucanal  (o URL kick.com/tucanal)">
       <div class="platform-status" id="login-kick-status">Preparado para conectar</div><button data-connect="kick">Conectar con Kick</button><button data-disconnect="kick" class="secondary">Desconectar Kick</button>
-      <p class="hint">Escribe el nombre de tu canal tal y como aparece en kick.com/<em>nombre</em>. Se leen mensajes, emotes, suscripciones, regalos de subs, raids y Kicks. La app abre el chat público de Kick en segundo plano (sin vídeo ni sonido), así que no hace falta iniciar sesión.</p></section>
+      <p class="hint">Escribe el nombre de tu canal tal y como aparece en kick.com/nombre. Se leen mensajes, emotes, suscripciones, regalos de subs, raids y Kicks. La app abre el chat público de Kick en segundo plano (sin vídeo ni sonido), así que no hace falta iniciar sesión.</p></section>
     <section class="group"><h2>TikTok LIVE</h2>
       <label for="tiktok-user">Tu usuario de TikTok</label><input id="tiktok-user" type="text" autocomplete="off" placeholder="@tuusuario  (o URL de tu perfil)">
       <div class="platform-status" id="login-tiktok-status">Preparado para conectar</div><button data-connect="tiktok">Conectar con TikTok</button><button data-disconnect="tiktok" class="secondary">Desconectar TikTok</button>
       <p class="hint">La app espera sola a que empieces un LIVE y se engancha a sus comentarios. Función no oficial: TikTok no ofrece una forma pública de leer el chat, así que se lee su web en segundo plano (sin vídeo ni sonido). Si TikTok cambia su web puede dejar de funcionar hasta que se actualice la app.</p></section>
     <section class="group"><h2>Diagnóstico</h2><button id="open-debug-log" class="secondary">Abrir registro de diagnóstico</button><p class="hint">Archivo con datos técnicos de las conexiones (códigos y pasos, nunca mensajes del chat). Útil si alguna plataforma falla o se queda parada.</p></section>
   </div>
-  <p class="footnote">Puedes elegir qué insignias se muestran junto al nombre en General → Insignias. No se muestran insignias ni etiquetas de rol.</p>
-</main><script src="settings.js"></script></body></html>
+  <p class="footnote">Puedes elegir qué insignias se muestran junto al nombre en General → Insignias.</p>
+</main><script src="i18n.js"></script><script src="settings.js"></script></body></html>

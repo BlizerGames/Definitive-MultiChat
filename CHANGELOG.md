@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v3.1 — Idiomas y ONLINE/OFFLINE
+- **5 idiomas:** español, inglés, francés, italiano y alemán. La app usa el idioma de Windows y se puede cambiar en Ajustes → General → Idioma. El instalador también sale en el idioma de Windows.
+- **ONLINE / OFFLINE:** el indicador del chat (antes «EN DIRECTO»/«DEMO») pone ONLINE cuando alguna plataforma conectada tiene un directo abierto y OFFLINE si no. Twitch se comprueba cada 90 s con la API pública de IVR, Kick desde su propia página y YouTube/TikTok al conectarse al chat del directo.
+- README principal en inglés, con versión en español.
+
 ## v3.0 — Definitive MultiChat
 - **Nuevo nombre e icono:** MultiChat Blizer pasa a llamarse Definitive MultiChat. Tus ajustes, canales y posición se conservan solos.
 - **Actualizaciones automáticas:** la app busca la última versión al abrirse y cada 6 horas, la descarga en segundo plano y la instala al cerrarla. En Ajustes aparece un aviso con el botón «Reiniciar y actualizar».

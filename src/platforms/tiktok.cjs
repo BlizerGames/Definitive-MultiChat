@@ -3,6 +3,7 @@
 // directo (tiktok.com/@usuario/live) en una ventana oculta, sin vídeo ni imágenes, y lee los comentarios que muestra.
 // Función no oficial: si TikTok cambia su web puede dejar de funcionar hasta que se actualice la app.
 'use strict';
+const { t: tr, tp } = require('../i18n.cjs');
 
 function parseTiktokUser(input) {
   let s = String(input || '').trim();
@@ -24,10 +25,10 @@ function tiktokPayloadToMessage(p) {
 const tiktokAdapter = {
   platform: 'tiktok',
   name: 'TikTok',
-  inputError: 'Escribe tu @usuario de TikTok o la URL de tu perfil.',
+  get inputError() { return tr('Escribe tu @usuario de TikTok o la URL de tu perfil.'); },
   parseInput(input) { const user = parseTiktokUser(input); return user ? { user, label: '@' + user } : null; },
   url: t => `https://www.tiktok.com/@${encodeURIComponent(t.user)}/live`,
-  waitingMessage: (t, st) => (st.ended ? `El directo de @${t.user} ha terminado. Esperando al siguiente…` : `Esperando a que @${t.user} empiece un directo…`),
+  waitingMessage: (x, st) => (st.ended ? tr('El directo de @{user} ha terminado. Esperando al siguiente…', { user: x.user }) : tr('Esperando a que @{user} empiece un directo…', { user: x.user })),
   handle(p, api) { if (p.kind === 'tiktok-msg') { const m = tiktokPayloadToMessage(p); if (m) api.emit(m); } }
 };
 

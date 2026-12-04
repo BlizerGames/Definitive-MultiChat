@@ -1,6 +1,7 @@
 // Lector genérico para plataformas que se leen desde su página web pública abierta en una ventana oculta (Kick, TikTok).
 // Incluye un guardián que recarga la página si deja de dar señales de vida, para que el chat no se quede congelado.
 'use strict';
+const { t: tr, tp } = require('../i18n.cjs');
 
 const TIMING = {
   check: 5000,          // cada cuánto se revisa el estado
@@ -59,7 +60,7 @@ function createWebPageReader({ adapter, openPage, emit, status, log = () => {}, 
     if (!wanted) return;
     failures++;
     const wait = Math.min(60000, 3000 * 2 ** Math.min(failures, 5));
-    setStatus(failures >= 3 ? 'error' : 'connecting', `No se pudo cargar ${adapter.name} (${reason}). Reintentando en ${Math.round(wait / 1000)} s…`);
+    setStatus(failures >= 3 ? 'error' : 'connecting', tr('No se pudo cargar {name} ({reason}). Reintentando en {s} s…', { name: adapter.name, reason: tr(reason), s: Math.round(wait / 1000) }));
     clearTimeout(failTimer);
     failTimer = setTimeout(() => reload('fallo de carga'), wait);
   }
@@ -84,10 +85,10 @@ function createWebPageReader({ adapter, openPage, emit, status, log = () => {}, 
       if (!parsed) { status('error', adapter.inputError); return false; }
       this.disconnect(true);
       target = parsed; wanted = true; failures = 0; seen.clear(); reset();
-      status('connecting', `Abriendo el chat de ${adapter.name}…`);
+      status('connecting', tr('Abriendo el chat de {name}…', { name: adapter.name }));
       log(`${adapter.platform}: conectar ${target.label}`);
       try { page = openPage({ url: adapter.url(target), onPayload, onFail }); }
-      catch (e) { page = null; wanted = false; status('error', `No se pudo abrir ${adapter.name}: ${e.message}`); return false; }
+      catch (e) { page = null; wanted = false; status('error', tr('No se pudo abrir {name}: {error}', { name: adapter.name, error: e.message })); return false; }
       watchdog = setInterval(check, timing.check); watchdog.unref?.();
       return true;
     },
@@ -95,7 +96,7 @@ function createWebPageReader({ adapter, openPage, emit, status, log = () => {}, 
     disconnect(silent) {
       wanted = false; clearInterval(watchdog); watchdog = null; clearTimeout(failTimer);
       const p = page; page = null; try { p?.destroy(); } catch (_) {}
-      if (!silent) status('disconnected', `${adapter.name} desconectado.`);
+      if (!silent) status('disconnected', tr('{name} desconectado.', { name: adapter.name }));
     },
     // Para pruebas
     _check: check, _state: st

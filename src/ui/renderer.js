@@ -39,7 +39,7 @@ function toggleLock() {
   locked = !locked;
   panel.dataset.locked = String(locked);
   $('lock').textContent = locked ? '🔒' : '🔓';
-  $('lock').title = locked ? 'Desbloquear movimiento y tamaño' : 'Bloquear movimiento y tamaño';
+  $('lock').title = locked ? t('Desbloquear movimiento y tamaño') : t('Bloquear movimiento y tamaño');
   $('lock').setAttribute('aria-pressed', String(locked));
   document.querySelectorAll('.resize-handle').forEach(h => h.style.display = locked ? 'none' : '');
   window.blizer.setPositionLock(locked);
@@ -166,7 +166,7 @@ function appendBadges(line, data) {
       el = document.createElement('img'); el.src = b.url; el.alt = ''; el.draggable = false; el.referrerPolicy = 'no-referrer'; el.loading = 'lazy';
       el.addEventListener('error', () => el.remove(), { once: true });
     } else { el = document.createElement('span'); el.textContent = String(b.icon || '').slice(0, 3); }
-    el.className = 'badge'; el.dataset.cat = ['sub', 'channel', 'global'].includes(b.cat) ? b.cat : 'global'; el.title = String(b.title || '');
+    el.className = 'badge'; el.dataset.cat = ['sub', 'channel', 'global'].includes(b.cat) ? b.cat : 'global'; el.title = t(String(b.title || ''));
     line.appendChild(el);
   }
 }
@@ -180,7 +180,7 @@ function rememberMessage(data) {
   list.push(data); if (list.length > 50) list.shift();
 }
 const card = $('user-card');
-const fmtDate = v => { const d = new Date(v); return Number.isFinite(d.getTime()) ? d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+const fmtDate = v => { const d = new Date(v); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(window.appLang, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
 function cardRow(label, value) {
   if (!value) return null;
   const row = document.createElement('div'); row.className = 'card-row';
@@ -197,34 +197,35 @@ async function openUserCard(data) {
   const nameEl = document.createElement('strong'); nameEl.textContent = safeText(data.user); if (/^#[0-9a-f]{6}$/i.test(data.color || '')) nameEl.style.color = data.color;
   const loginEl = document.createElement('small'); loginEl.textContent = '@' + data.login;
   titles.append(nameEl, loginEl);
-  const close = document.createElement('button'); close.className = 'card-close'; close.textContent = '×'; close.title = 'Cerrar'; close.addEventListener('click', closeUserCard);
+  const close = document.createElement('button'); close.className = 'card-close'; close.textContent = '×'; close.title = t('Cerrar'); close.addEventListener('click', closeUserCard);
   head.append(avatar, titles, close);
-  const info = document.createElement('div'); info.className = 'card-info'; info.textContent = 'Cargando…';
-  const histTitle = document.createElement('div'); histTitle.className = 'card-section'; histTitle.textContent = 'Mensajes en esta sesión';
+  const info = document.createElement('div'); info.className = 'card-info'; info.textContent = t('Cargando…');
+  const histTitle = document.createElement('div'); histTitle.className = 'card-section'; histTitle.textContent = t('Mensajes en esta sesión');
   const hist = document.createElement('div'); hist.className = 'card-history';
   const own = userHistory.get(data.login) || [];
-  if (!own.length) hist.textContent = 'Sin mensajes todavía.';
+  if (!own.length) hist.textContent = t('Sin mensajes todavía.');
   for (const m of own.slice().reverse()) {
     const p = document.createElement('p');
-    const t = document.createElement('time'); t.textContent = new Date(Number(m.timestamp) || Date.now()).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    p.appendChild(t); renderMessageContents(p, safeText(m.text), m); hist.appendChild(p);
+    const tm = document.createElement('time'); tm.textContent = new Date(Number(m.timestamp) || Date.now()).toLocaleTimeString(window.appLang, { hour: '2-digit', minute: '2-digit' });
+    p.appendChild(tm); renderMessageContents(p, safeText(m.text), m); hist.appendChild(p);
   }
-  const official = document.createElement('button'); official.className = 'card-official'; official.textContent = 'Abrir tarjeta oficial en Twitch ↗';
-  official.title = 'Se abre en tu navegador. Si inicias sesión como streamer o moderador verás también su historial completo.';
+  const official = document.createElement('button'); official.className = 'card-official'; official.textContent = t('Abrir tarjeta oficial en Twitch ↗');
+  official.title = t('Se abre en tu navegador. Si inicias sesión como streamer o moderador verás también su historial completo.');
   official.addEventListener('click', () => window.blizer.openTwitchCard({ channel: data.channel, login: data.login }));
   card.append(head, info, histTitle, hist, official);
   let res = null; try { res = await window.blizer.getTwitchUserCard({ channel: data.channel, login: data.login }); } catch (_) {}
   if (card.token !== token) return;
   info.replaceChildren();
-  if (!res || !res.ok) { info.textContent = 'No se pudo cargar la información del perfil.'; return; }
+  if (!res || !res.ok) { info.textContent = t('No se pudo cargar la información del perfil.'); return; }
   if (res.logo) { avatar.src = res.logo; avatar.hidden = false; avatar.addEventListener('error', () => { avatar.hidden = true; }, { once: true }); }
-  const sub = res.subActive ? `Sí${res.subTier ? ' · Nivel ' + String(res.subTier).replace(/000$/, '') : ''}${res.subMonths ? ' · ' + res.subMonths + (res.subMonths === 1 ? ' mes' : ' meses') : ''}` : res.subMonths ? `No (antes ${res.subMonths} ${res.subMonths === 1 ? 'mes' : 'meses'})` : 'No';
+  const months = n => `${n} ${t(n === 1 ? 'mes' : 'meses')}`;
+  const sub = res.subActive ? `${t('Sí')}${res.subTier ? ' · ' + t('Nivel {tier}', { tier: String(res.subTier).replace(/000$/, '') }) : ''}${res.subMonths ? ' · ' + months(res.subMonths) : ''}` : res.subMonths ? t('No (antes {months})', { months: months(res.subMonths) }) : t('No');
   for (const row of [
-    cardRow('Cuenta creada', fmtDate(res.createdAt)),
-    cardRow('Sigue el canal desde', res.followedAt ? fmtDate(res.followedAt) : 'No lo sigue'),
-    cardRow('Suscrito', sub),
-    cardRow('Seguidores', res.followers != null ? res.followers.toLocaleString('es-ES') : ''),
-    res.banned ? cardRow('Estado', 'Cuenta suspendida') : null
+    cardRow(t('Cuenta creada'), fmtDate(res.createdAt)),
+    cardRow(t('Sigue el canal desde'), res.followedAt ? fmtDate(res.followedAt) : t('No lo sigue')),
+    cardRow(t('Suscrito'), sub),
+    cardRow(t('Seguidores'), res.followers != null ? res.followers.toLocaleString(window.appLang) : ''),
+    res.banned ? cardRow(t('Estado'), t('Cuenta suspendida')) : null
   ]) if (row) info.appendChild(row);
   if (res.bio) { const bio = document.createElement('p'); bio.className = 'card-bio'; bio.textContent = res.bio; info.appendChild(bio); }
 }
@@ -270,10 +271,10 @@ function addLiveMessage(data) {
   }
   appendBadges(line, data);
   rememberMessage(data);
-  const name = document.createElement('span'); name.className = 'name'; name.textContent = safeText(data.user || 'Usuario');
+  const name = document.createElement('span'); name.className = 'name'; name.textContent = safeText(data.user || t('Usuario'));
   // Twitch: al pulsar el nombre se abre la tarjeta de usuario de Twitch.
   if (data.platform === 'twitch' && data.login && data.channel && !data.event) {
-    name.classList.add('clickable'); name.title = 'Ver la tarjeta de Twitch de ' + safeText(data.user);
+    name.classList.add('clickable'); name.title = t('Ver la tarjeta de Twitch de {user}', { user: safeText(data.user) });
     name.addEventListener('click', () => openUserCard(data));
   }
   if (data.color && /^#[0-9a-f]{6}$/i.test(data.color)) name.style.color = data.color;
@@ -282,7 +283,7 @@ function addLiveMessage(data) {
   if (data.rewardTitle || data.eventType === 'channel-points-redemption') {
     const reward = document.createElement('div');
     reward.className = 'redemption-label';
-    reward.textContent = `Canjeado: ${safeText(data.rewardTitle || 'Recompensa')}`;
+    reward.textContent = t('Canjeado: {reward}', { reward: safeText(data.rewardTitle || t('Recompensa')) });
     article.appendChild(reward);
   }
   const messageText = data.userInput !== undefined ? safeText(data.userInput) : safeText(data.text);
@@ -319,7 +320,7 @@ function addLiveMessage(data) {
   unseenCount++; showJump();
 }
 function isAtBottom() { return messages.scrollHeight - messages.scrollTop - messages.clientHeight <= 28; }
-function showJump() { if (!jumpButton) return; jumpButton.hidden = false; jumpButton.textContent = `↓ ${unseenCount > 99 ? '99+' : unseenCount} ${unseenCount === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}`; }
+function showJump() { if (!jumpButton) return; jumpButton.hidden = false; jumpButton.textContent = `↓ ${unseenCount > 99 ? '99+' : unseenCount} ${t(unseenCount === 1 ? 'mensaje nuevo' : 'mensajes nuevos')}`; }
 function hideJump() { unseenCount = 0; if (jumpButton) jumpButton.hidden = true; }
 if (jumpButton) jumpButton.addEventListener('click', () => { messages.scrollTop = messages.scrollHeight; hideJump(); });
 messages.addEventListener('scroll', () => { if (isAtBottom()) hideJump(); }, { passive: true });
@@ -330,9 +331,12 @@ function updatePlatformStatus(payload) {
   // "Conectando…" también cuenta como no conectado (antes seguía diciendo EN DIRECTO mientras reconectaba).
   if (payload.status === 'connected') connectedPlatforms.add(payload.platform);
   else connectedPlatforms.delete(payload.platform);
-  const mode = $('connection-mode');
-  if (connectedPlatforms.size) { mode.textContent = 'EN DIRECTO'; mode.dataset.state = 'connected'; }
-  else { mode.textContent = 'DEMO'; mode.dataset.state = payload.status === 'error' ? 'error' : 'disconnected'; }
+}
+// ONLINE si hay algún directo abierto en las plataformas conectadas; OFFLINE si no.
+function updateLiveState(state) {
+  const on = Object.values(state || {}).some(Boolean);
+  const mode = $('connection-mode'); mode.textContent = on ? 'ONLINE' : 'OFFLINE'; mode.dataset.state = on ? 'connected' : 'disconnected';
+  mode.title = on ? t('Directo abierto en: {list}', { list: Object.keys(state).filter(k => state[k]).map(k => PLATFORM_BADGES[k]?.title || k).join(', ') }) : t('Ningún directo abierto');
 }
 window.blizer.on('settings-changed', applySettings);
 window.blizer.on('position-lock-changed', value => {
@@ -348,3 +352,4 @@ window.blizer.on('seven-tv-emotes', updateSevenTvEmotes);
 window.blizer.on('twitch-badges', updateTwitchBadges);
 window.blizer.on('source-avatar', updateSourceAvatar);
 window.blizer.on('platform-status', updatePlatformStatus);
+window.blizer.on('live-state', updateLiveState);

@@ -7,6 +7,7 @@ const { createWebPageReader } = require('./platforms/webpage-reader.cjs');
 const { kickAdapter } = require('./platforms/kick.cjs');
 const { tiktokAdapter } = require('./platforms/tiktok.cjs');
 const { openHiddenPage } = require('./hidden-page.cjs');
+const i18n = require('./i18n.cjs');
 
 let chatWin;
 let settingsWin;
@@ -15,7 +16,7 @@ let savedWindowBounds = null;
 let persistWindowTimer = null;
 let clickThrough = false;
 let operation = null;
-let currentSettings = { opacity: 30, bg: 'dark', density: 'normal', fontSize: 12, messageSpacing: 4, gameMode: true, showSourceAvatar: true, showBadges: true, badgePlatform: true, badgeSub: true, badgeChannel: true, badgeGlobal: true };
+let currentSettings = { opacity: 30, bg: 'dark', density: 'normal', fontSize: 12, messageSpacing: 4, gameMode: true, language: 'auto', showSourceAvatar: true, showBadges: true, badgePlatform: true, badgeSub: true, badgeChannel: true, badgeGlobal: true };
 // Sin claves ni cuentas: solo hace falta saber qué canal leer.
 // Cada plataforma: campo con el canal/usuario y si estaba conectada (para reconectar sola al abrir la app).
 const PLATFORMS = {
@@ -44,6 +45,8 @@ function migrateOldSettings() {
 const configPath = () => path.join(configDir(), 'settings.json');
 function loadConfig() {
   migrateOldSettings();
+  try { currentSettings.language = JSON.parse(fs.readFileSync(configPath(), 'utf8')).appearance?.language || 'auto'; } catch (_) {}
+  applyLanguage();
   try {
     const saved = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
     currentSettings = { ...currentSettings, ...(saved.appearance || {}) };
@@ -74,7 +77,38 @@ function sendToChat(channel, value) {
 function sendToSettings(channel, value) {
   if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send(channel, value);
 }
+// Idioma: el elegido en Ajustes o, en "auto", el de Windows.
+function applyLanguage() {
+  const v = currentSettings.language;
+  i18n.setLanguage(v && v !== 'auto' ? v : i18n.detectLanguage([...(app.getPreferredSystemLanguages?.() || []), app.getLocale()]));
+}
+ipcMain.on('i18n', event => { event.returnValue = { lang: i18n.getLanguage(), table: i18n.tableFor() }; });
+ipcMain.on('set-language', (_event, value) => {
+  currentSettings.language = ['auto', ...i18n.LANGS].includes(value) ? value : 'auto';
+  applyLanguage(); saveConfig();
+  for (const w of [chatWin, settingsWin]) if (w && !w.isDestroyed()) w.webContents.reload();
+  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.setTitle(i18n.t('Ajustes') + ' · Definitive MultiChat');
+});
+
+// ONLINE/OFFLINE: si hay algún directo abierto en las plataformas conectadas.
+// YouTube y TikTok solo conectan al chat de un directo en curso; Twitch se consulta en IVR y Kick lo comprueba su página.
+const live = { twitch: false, youtube: false, kick: false, tiktok: false };
+const sendLive = () => sendToChat('live-state', { ...live });
+function setLive(platform, value) { value = Boolean(value); if (live[platform] === value) return; live[platform] = value; sendLive(); }
+async function checkTwitchLive() {
+  if (lastStatus.twitch?.status !== 'connected') return setLive('twitch', false);
+  const channels = String(connectionConfig.twitchChannels || '').toLowerCase().split(/[\s,;]+/).map(s => s.replace(/^.*twitch\.tv\//, '').replace(/[/?#].*$/, '')).filter(s => /^[a-z0-9_]{1,25}$/.test(s));
+  let any = false;
+  for (const login of channels.slice(0, 10)) {
+    try { const r = await fetch(`https://api.ivr.fi/v2/twitch/user?login=${login}`, { headers: { 'User-Agent': 'DefinitiveMultiChat/' + app.getVersion() }, signal: AbortSignal.timeout(9000) }); if (r.ok) { const u = (await r.json())[0]; if (u && u.stream) any = true; } } catch (_) { return; }
+  }
+  setLive('twitch', any);
+}
+setInterval(checkTwitchLive, 90000);
 function platformStatus(platform, status, message = '') {
+  if (platform === 'youtube' || platform === 'tiktok') setLive(platform, status === 'connected');
+  else if (status !== 'connected') setLive(platform, false);
+  else if (platform === 'twitch' && lastStatus.twitch?.status !== 'connected') setTimeout(checkTwitchLive, 1500);
   const payload = { platform, status, message };
   lastStatus[platform] = payload;
   sendToChat('platform-status', payload);
@@ -109,7 +143,7 @@ function createChatWindow() {
   });
   // Si el proceso de la ventana del chat se cae, se recarga en lugar de quedarse en blanco/congelado.
   chatWin.webContents.on('render-process-gone', () => { setTimeout(() => { if (chatWin && !chatWin.isDestroyed()) chatWin.reload(); }, 1000); });
-  chatWin.webContents.on('did-finish-load', () => { sendToChat('settings-changed', currentSettings); sendToChat('position-lock-changed', locked); replayStatuses(sendToChat); });
+  chatWin.webContents.on('did-finish-load', () => { sendToChat('settings-changed', currentSettings); sendToChat('position-lock-changed', locked); replayStatuses(sendToChat); sendLive(); });
   const scheduleWindowSave = () => { if (persistWindowTimer) clearTimeout(persistWindowTimer); persistWindowTimer = setTimeout(() => { if (chatWin && !chatWin.isDestroyed()) { savedWindowBounds = chatWin.getBounds(); saveConfig(); } }, 350); };
   chatWin.on('move', scheduleWindowSave); chatWin.on('resize', scheduleWindowSave);
   chatWin.on('closed', () => {
@@ -132,7 +166,7 @@ function createSettingsWindow() {
     return;
   }
   settingsWin = new BrowserWindow({
-    width: 430, height: 820, minWidth: 370, minHeight: 600, title: 'Ajustes · Definitive MultiChat', icon: APP_ICON,
+    width: 430, height: 820, minWidth: 370, minHeight: 600, title: i18n.t('Ajustes') + ' · Definitive MultiChat', icon: APP_ICON,
     parent: chatWin || undefined, show: false, resizable: true, autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false }
   });
@@ -169,7 +203,7 @@ const readers = {
   youtube: createYoutubeReader({ log: line => debugLog(`youtube: ${line}`), emit: addMessage, status: statusFor('youtube') }),
   kick: createWebPageReader({
     adapter: kickAdapter, emit: addMessage, status: statusFor('kick'), log: debugLog,
-    openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-kick' })
+    openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-kick', onPayload: p => { if (p && p.kind === 'kick-live') setLive('kick', p.live); else opts.onPayload(p); } })
   }),
   tiktok: createWebPageReader({
     adapter: tiktokAdapter, emit: addMessage, status: statusFor('tiktok'), log: debugLog,

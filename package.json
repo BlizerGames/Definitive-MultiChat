@@ -1,6 +1,6 @@
 {
   "name": "definitive-multichat",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Overlay de chat de Twitch, YouTube, Kick y TikTok para Windows. Sin claves API ni cuentas de desarrollador.",
   "main": "src/main.cjs",
   "scripts": {
@@ -47,7 +47,16 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "multiLanguageInstaller": true,
+      "installerLanguages": [
+        "en_US",
+        "es_ES",
+        "fr_FR",
+        "it_IT",
+        "de_DE"
+      ],
+      "language": "1033"
     },
     "publish": [
       {

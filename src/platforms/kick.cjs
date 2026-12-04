@@ -4,6 +4,7 @@
 // (kick.com/popout/CANAL/chat) en una ventana oculta y escucha los mensajes que esa página recibe.
 // La propia página de Kick renueva su token, y el guardián de webpage-reader.cjs la recarga si se queda colgada.
 'use strict';
+const { t: tr, tp } = require('../i18n.cjs');
 
 function parseKickChannel(input) {
   let s = String(input || '').trim();
@@ -30,7 +31,7 @@ function parseKickContent(content) {
 
 const ts = v => { const t = Date.parse(v); return Number.isFinite(t) ? t : Date.now(); };
 const validColor = c => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : '');
-const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
+const plural = tp;
 
 // Insignias: badges_v2 trae imagen y si es global o del canal. Las de nivel no marcadas como "selected" no se muestran (igual que en Kick).
 const KICK_ICONS = { broadcaster: '🎥', moderator: '🔧', vip: '💎', og: 'OG', verified: '✔', founder: '★', staff: 'K', sub_gifter: '🎁', subscriber: '⭐' };
@@ -62,21 +63,20 @@ function kickEventToMessage(event, data) {
   }
   if (name === 'SubscriptionEvent') {
     const months = Number(d.months || 0);
-    return { ...base, user: d.username || 'Alguien', text: months > 1 ? `⭐ ha renovado su suscripción · ${plural(months, 'mes', 'meses')}` : '⭐ se ha suscrito al canal', event: true, eventType: 'sub', timestamp: Date.now() };
+    return { ...base, user: d.username || tr('Alguien'), text: months > 1 ? `${tr('⭐ ha renovado su suscripción')} · ${plural(months, 'mes', 'meses')}` : tr('⭐ se ha suscrito al canal'), event: true, eventType: 'sub', timestamp: Date.now() };
   }
   if (name === 'GiftedSubscriptionsEvent') {
     const list = Array.isArray(d.gifted_usernames) ? d.gifted_usernames : [];
-    const to = list.length === 1 ? ` a ${list[0]}` : ' a la comunidad';
-    return { ...base, user: d.gifter_username || 'Alguien anónimo', text: `🎁 ha regalado ${list.length ? plural(list.length, 'suscripción', 'suscripciones') : 'suscripciones'}${to}`, event: true, eventType: 'subgift', timestamp: Date.now() };
+        return { ...base, user: d.gifter_username || tr('Alguien anónimo'), text: list.length === 1 ? tr('🎁 ha regalado {n} a {to}', { n: plural(1, 'suscripción', 'suscripciones'), to: list[0] }) : tr('🎁 ha regalado {n} a la comunidad', { n: list.length ? plural(list.length, 'suscripción', 'suscripciones') : tr('suscripciones') }), event: true, eventType: 'subgift', timestamp: Date.now() };
   }
   if (name === 'StreamHostEvent') {
-    return { ...base, user: d.host_username || 'Alguien', text: `ha llegado de raid con ${d.number_viewers || 'varios'} espectadores`, event: true, eventType: 'raid', timestamp: Date.now() };
+    return { ...base, user: d.host_username || tr('Alguien'), text: tr('ha llegado de raid con {n} espectadores', { n: d.number_viewers || tr('varios') }), event: true, eventType: 'raid', timestamp: Date.now() };
   }
   if (name === 'KicksGifted') {
     const amount = d.gift?.amount, gift = d.gift?.name;
     const msg = String(d.message || '').trim();
-    const head = `💎 ha enviado ${amount ? plural(amount, 'Kick', 'Kicks') : 'Kicks'}${gift ? ` (${gift})` : ''}`;
-    return { ...base, user: d.sender?.username || 'Alguien', text: msg ? `${head}: ${msg}` : head, event: true, eventType: 'kicks', timestamp: Date.now() };
+    const head = tr('💎 ha enviado {n}', { n: amount ? plural(amount, 'Kick', 'Kicks') : 'Kicks' }) + (gift ? ` (${gift})` : '');
+    return { ...base, user: d.sender?.username || tr('Alguien'), text: msg ? `${head}: ${msg}` : head, event: true, eventType: 'kicks', timestamp: Date.now() };
   }
   return null;
 }
@@ -100,10 +100,10 @@ function parseKickFrame(raw) {
 const kickAdapter = {
   platform: 'kick',
   name: 'Kick',
-  inputError: 'Escribe el nombre de tu canal de Kick (como aparece en kick.com/nombre).',
+  get inputError() { return tr('Escribe el nombre de tu canal de Kick (como aparece en kick.com/nombre).'); },
   parseInput(input) { const slug = parseKickChannel(input); return slug ? { slug, label: slug } : null; },
   url: t => `https://kick.com/popout/${encodeURIComponent(t.slug)}/chat`,
-  waitingMessage: t => `No se encuentra el chat de Kick de "${t.slug}". ¿Está bien escrito el canal? Reintentando…`,
+  waitingMessage: x => tr('No se encuentra el chat de Kick de "{slug}". ¿Está bien escrito el canal? Reintentando…', { slug: x.slug }),
   handle(p, api) { if (p.kind === 'kick-frame') for (const m of parseKickFrame(p.data)) api.emit(m); }
 };
 

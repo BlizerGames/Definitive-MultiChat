@@ -27,8 +27,8 @@ $('apply-size').addEventListener('click', () => {
   $('width').value = width; $('height').value = height; sendSettings({ width, height });
 });
 $('lock').addEventListener('click', () => { locked = !locked; window.blizer.setPositionLock(locked); updateLockButton(); });
-function updateLockButton() { $('lock').textContent = locked ? '🔒 Desbloquear posición y tamaño' : '🔓 Bloquear posición y tamaño'; }
-function updateClickButton() { $('clickthrough').textContent = clickThrough ? 'Desactivar ignorar clics' : 'Activar ignorar clics'; }
+function updateLockButton() { $('lock').textContent = t(locked ? '🔒 Desbloquear posición y tamaño' : '🔓 Bloquear posición y tamaño'); }
+function updateClickButton() { $('clickthrough').textContent = t(clickThrough ? 'Desactivar ignorar clics' : 'Activar ignorar clics'); }
 $('clickthrough').addEventListener('click', () => { clickThrough = !clickThrough; window.blizer.setIgnoreMouse(clickThrough); updateClickButton(); });
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(item => item.classList.toggle('active', item === tab));
@@ -39,7 +39,7 @@ document.querySelectorAll('[data-disconnect]').forEach(btn => btn.addEventListen
 $('open-debug-log').addEventListener('click', () => window.blizer.openDebugLog());
 function updatePlatformStatus(payload) {
   if (!payload) return;
-  const labels = { connected: 'Conectado', connecting: 'Conectando…', disconnected: 'Desconectado', error: 'Error' };
+  const labels = { connected: t('Conectado'), connecting: t('Conectando…'), disconnected: t('Desconectado'), error: t('Error') };
   const text = `${labels[payload.status] || payload.status}${payload.message ? ' · ' + payload.message : ''}`;
   [`login-${payload.platform}-status`].forEach(id => {
     const el = $(id); if (!el) return; el.textContent = text; el.dataset.state = payload.status;
@@ -48,11 +48,14 @@ function updatePlatformStatus(payload) {
 window.blizer.on('update-status', s => {
   const banner = $('update-banner'); if (!s || !s.version) return;
   banner.hidden = false;
-  $('update-text').textContent = s.state === 'ready' ? `Versión ${s.version} lista. Se instalará al cerrar la app.` : `Descargando la versión ${s.version}…`;
+  $('update-text').textContent = t(s.state === 'ready' ? 'Versión {v} lista. Se instalará al cerrar la app.' : 'Descargando la versión {v}…', { v: s.version });
   $('update-install').hidden = s.state !== 'ready';
 });
 $('update-install').addEventListener('click', () => window.blizer.installUpdate());
+$('language').value = 'auto';
+$('language').addEventListener('change', () => window.blizer.setLanguage($('language').value));
 window.blizer.on('settings-initial', async initial => {
+  if (initial?.appearance?.language) $('language').value = initial.appearance.language;
   if (initial.version) $('app-version').textContent = 'Definitive MultiChat · v' + initial.version;
   if (initial?.appearance) {
     settings = { ...settings, ...initial.appearance };

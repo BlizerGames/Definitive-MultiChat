@@ -95,6 +95,11 @@ if (isTiktok) {
   if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
 }
 
+if (isKick) {
+  const slug = (location.pathname.match(/^\/popout\/([^/]+)/) || [])[1];
+  const checkLive = () => fetch(`/api/v2/channels/${slug}/livestream`, { credentials: 'include' }).then(r => (r.ok ? r.json() : null)).then(j => { if (j) send({ kind: 'kick-live', live: Boolean(j.data) }); }).catch(() => {});
+  if (slug) { setTimeout(checkLive, 4000); setInterval(checkLive, 60000); }
+}
 setInterval(() => {
   const ended = isTiktok && /LIVE (ha terminado|has ended)|El LIVE ha finalizado|LIVE ended/i.test(document.body?.innerText?.slice(0, 20000) || '');
   send({ kind: 'beat', wsAt, subscribed, hasChat: isTiktok ? Boolean(document.querySelector('[data-e2e="live-chat-container"]')) && !ended : subscribed, ended, msgAt: tiktok.msgAt });

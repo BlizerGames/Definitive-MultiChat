@@ -1,6 +1,7 @@
 // Ventana oculta y ligera para leer el chat desde la web pública de una plataforma (Kick, TikTok).
 // Sin vídeo, sin imágenes, sin sonido, sin permisos y sin poder abrir otras ventanas.
 'use strict';
+const { t } = require('./i18n.cjs');
 const { BrowserWindow, session, app } = require('electron');
 const path = require('node:path');
 
@@ -30,9 +31,9 @@ function openHiddenPage({ url, partition, onPayload, onFail }) {
   wc.setAudioMuted(true);
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   wc.ipc.on('webchat', (_e, payload) => onPayload(payload));
-  wc.on('did-fail-load', (_e, code, desc, _url, isMainFrame) => { if (isMainFrame && code !== -3) onFail(desc || `código ${code}`); });
-  wc.on('render-process-gone', (_e, d) => onFail(`la página se cerró (${d.reason})`));
-  wc.on('unresponsive', () => onFail('la página no responde'));
+  wc.on('did-fail-load', (_e, code, desc, _url, isMainFrame) => { if (isMainFrame && code !== -3) onFail(desc || t('código {code}', { code })); });
+  wc.on('render-process-gone', (_e, d) => onFail(t('la página se cerró ({reason})', { reason: d.reason })));
+  wc.on('unresponsive', () => onFail(t('la página no responde')));
   const load = () => wc.loadURL(url).catch(() => {});
   load();
   return {

@@ -1,6 +1,7 @@
 // Lector de chat de Twitch SIN claves ni OAuth: conexión IRC anónima de solo lectura.
 // Twitch permite entrar con un nick "justinfanNNNN" y la contraseña pública "SCHMOOPIIE".
 'use strict';
+const { t: tr, tp } = require('../i18n.cjs');
 
 function parseTags(raw) {
   const tags = {};
@@ -40,8 +41,8 @@ function parsePrivmsg(line) {
   const msg = { platform: 'twitch', user: tags['display-name'] || m[2], login: m[2], color: tags.color || '', text, channel: m[4].toLowerCase(), twitchEmotes, timestamp: Number(tags['tmi-sent-ts']) || Date.now(),
     userId: tags['user-id'] || '', roomId: tags['room-id'] || '', sourceRoomId: tags['source-room-id'] || '', sourceId: tags['source-id'] || '', badges: parseBadges(tags['source-badges'] || tags.badges) };
   // Sin API no se puede saber el nombre de la recompensa, pero IRC marca los canjes con texto.
-  if (tags['custom-reward-id']) { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = 'Puntos del canal'; msg.userInput = text; }
-  else if (tags['msg-id'] === 'highlighted-message') { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = 'Mensaje destacado'; msg.userInput = text; }
+  if (tags['custom-reward-id']) { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = tr('Puntos del canal'); msg.userInput = text; }
+  else if (tags['msg-id'] === 'highlighted-message') { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = tr('Mensaje destacado'); msg.userInput = text; }
   return msg;
 }
 
@@ -68,7 +69,8 @@ function planInfo(tags) {
   const tier = { '1000': 1, '2000': 2, '3000': 3 }[plan] || 0;
   return { prime: false, tier, label: tier ? `de Nivel ${tier}` : '' };
 }
-const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
+const plural = tp;
+const tierText = tier => ' ' + tr('de Nivel {tier}', { tier });
 
 function parseUserNotice(line) {
   const m = line.match(/^@([^ ]+) :([^ ]+) USERNOTICE #([^ ]+)(?: :(.*))?$/);
@@ -79,33 +81,33 @@ function parseUserNotice(line) {
   // En chat compartido, los eventos de otros canales llegan como 'sharedchatnotice'; el tipo real va en source-msg-id.
   const id = tags['msg-id'] === 'sharedchatnotice' ? (tags['source-msg-id'] || '') : (tags['msg-id'] || '');
   const anonymous = id === 'anonsubgift' || id === 'anonsubmysterygift' || id === 'anongiftpaidupgrade' || /^ananonymousgifter$/i.test(tags.login || tags['display-name'] || '');
-  const user = anonymous ? 'Alguien anónimo' : (unescapeTag(tags['display-name'] || tags.login) || 'Alguien');
+  const user = anonymous ? tr('Alguien anónimo') : (unescapeTag(tags['display-name'] || tags.login) || tr('Alguien'));
   const plan = planInfo(tags);
   const withMsg = base => (detail ? `${base}: ${detail}` : base);
   let text = '';
   if (id === 'sub') {
-    text = withMsg(`⭐ se ha suscrito ${plan.prime ? 'con Prime' : plan.tier ? `al Nivel ${plan.tier}` : 'al canal'}`);
+    text = withMsg(plan.prime ? tr('⭐ se ha suscrito con Prime') : plan.tier ? tr('⭐ se ha suscrito al Nivel {tier}', { tier: plan.tier }) : tr('⭐ se ha suscrito al canal'));
   } else if (id === 'resub') {
     const months = tags['msg-param-cumulative-months'], streak = Number(tags['msg-param-streak-months'] || 0);
-    text = withMsg(`⭐ ha renovado su suscripción${plan.prime ? ' con Prime' : plan.tier ? ` (Nivel ${plan.tier})` : ''}${months ? ` · ${plural(months, 'mes', 'meses')}` : ''}${streak > 0 ? ` · racha de ${plural(streak, 'mes', 'meses')}` : ''}`);
+    text = withMsg(`${tr('⭐ ha renovado su suscripción')}${plan.prime ? ' ' + tr('con Prime') : plan.tier ? ` (${tr('Nivel {tier}', { tier: plan.tier })})` : ''}${months ? ` · ${plural(months, 'mes', 'meses')}` : ''}${streak > 0 ? ` · ${tr('racha de {n}', { n: plural(streak, 'mes', 'meses') })}` : ''}`);
   } else if (id === 'subgift' || id === 'anonsubgift') {
     const to = unescapeTag(tags['msg-param-recipient-display-name'] || tags['msg-param-recipient-user-name'] || tags['msg-param-recipient-name']);
     const giftMonths = Number(tags['msg-param-gift-months'] || 1);
-    text = `🎁 ha regalado una suscripción${plan.tier ? ` de Nivel ${plan.tier}` : ''}${giftMonths > 1 ? ` (${giftMonths} meses)` : ''} a ${to || 'otro usuario'}`;
+    text = tr('🎁 ha regalado una suscripción{tier}{months} a {to}', { tier: plan.tier ? tierText(plan.tier) : '', months: giftMonths > 1 ? ` (${plural(giftMonths, 'mes', 'meses')})` : '', to: to || tr('otro usuario') });
   } else if (id === 'submysterygift' || id === 'anonsubmysterygift') {
     const n = tags['msg-param-mass-gift-count'];
-    text = `🎁 va a regalar ${n ? plural(n, 'suscripción', 'suscripciones') : 'varias suscripciones'}${plan.tier ? ` de Nivel ${plan.tier}` : ''} a la comunidad`;
+    text = tr('🎁 va a regalar {n}{tier} a la comunidad', { n: n ? plural(n, 'suscripción', 'suscripciones') : tr('varias suscripciones'), tier: plan.tier ? tierText(plan.tier) : '' });
   } else if (id === 'giftpaidupgrade') {
     const from = unescapeTag(tags['msg-param-sender-name'] || tags['msg-param-sender-login']);
-    text = `⭐ continúa la suscripción que le regaló ${from || 'otro usuario'}`;
+    text = tr('⭐ continúa la suscripción que le regaló {from}', { from: from || tr('otro usuario') });
   } else if (id === 'anongiftpaidupgrade') {
-    text = '⭐ continúa la suscripción que le regalaron';
+    text = tr('⭐ continúa la suscripción que le regalaron');
   } else if (id === 'primepaidupgrade') {
-    text = `⭐ ha pasado de Prime a una suscripción de pago${plan.tier ? ` (Nivel ${plan.tier})` : ''}`;
+    text = tr('⭐ ha pasado de Prime a una suscripción de pago') + (plan.tier ? ` (${tr('Nivel {tier}', { tier: plan.tier })})` : '');
   } else if (id === 'raid') {
-    text = `ha llegado de raid con ${tags['msg-param-viewerCount'] || 'varios'} espectadores`;
+    text = tr('ha llegado de raid con {n} espectadores', { n: tags['msg-param-viewerCount'] || tr('varios') });
   } else if (id === 'announcement') {
-    text = detail || 'ha enviado un anuncio';
+    text = detail || tr('ha enviado un anuncio');
   } else return null;
   return { platform: 'twitch', user, channel, text, event: true, eventType: id, timestamp: Number(tags['tmi-sent-ts']) || Date.now(),
     userId: tags['user-id'] || '', roomId: tags['room-id'] || '', sourceRoomId: tags['source-room-id'] || '', sourceId: tags['source-id'] || '', badges: parseBadges(tags['source-badges'] || tags.badges) };
@@ -249,7 +251,7 @@ function createTwitchReader({ emit, status, sendEmotes, sendAvatar = () => {}, s
     if (!wanted) return;
     clearTimeout(retryTimer);
     const wait = delay ?? Math.min(30000, 2000 * 2 ** retry++);
-    status('connecting', `${reason} Reintentando en ${Math.max(1, Math.round(wait / 1000))} s…`);
+    status('connecting', `${reason} ${tr('Reintentando en {s} s…', { s: Math.max(1, Math.round(wait / 1000)) })}`);
     retryTimer = setTimeout(open, wait);
   }
   function startWatchdog(ws) {
@@ -258,7 +260,7 @@ function createTwitchReader({ emit, status, sendEmotes, sendAvatar = () => {}, s
     watchdog = setInterval(() => {
       if (socket !== ws) return stopWatchdog();
       const t = now();
-      if (t - lastData > keepalive.deadAfter) return drop('Twitch dejó de responder.', 1000);
+      if (t - lastData > keepalive.deadAfter) return drop(tr('Twitch dejó de responder.'), 1000);
       if (t - lastPing >= keepalive.pingEvery) { lastPing = t; try { ws.send('PING :multichatblizer'); } catch (_) {} }
     }, keepalive.check);
     watchdog.unref?.();
@@ -269,7 +271,7 @@ function createTwitchReader({ emit, status, sendEmotes, sendAvatar = () => {}, s
     try { socket?.close(); } catch (_) {}
     let ws;
     try { ws = socket = new WS('wss://irc-ws.chat.twitch.tv:443'); }
-    catch (e) { socket = null; return drop('No se pudo abrir la conexión con Twitch.'); }
+    catch (e) { socket = null; return drop(tr('No se pudo abrir la conexión con Twitch.')); }
     startWatchdog(ws);
     ws.addEventListener('open', () => {
       if (socket !== ws) return;
@@ -286,11 +288,11 @@ function createTwitchReader({ emit, status, sendEmotes, sendAvatar = () => {}, s
         if (line.startsWith('PING')) { try { ws.send(line.replace('PING', 'PONG')); } catch (_) {} continue; }
         if (/^:tmi\.twitch\.tv 001 /.test(line)) {
           for (const c of channels) ws.send(`JOIN #${c}`);
-          retry = 0; status('connected', `Leyendo el chat de: ${channels.join(', ')}`); loadGlobalEmotes();
+          retry = 0; status('connected', tr('Leyendo el chat de: {list}', { list: channels.join(', ') })); loadGlobalEmotes();
           continue;
         }
-        if (/ RECONNECT\s*$/.test(line)) { drop('Twitch pidió reconectar.', 500); return; }
-        if (/ NOTICE .*(Login unsuccessful|Improperly formatted auth)/.test(line)) { status('error', 'Twitch rechazó la conexión anónima.'); continue; }
+        if (/ RECONNECT\s*$/.test(line)) { drop(tr('Twitch pidió reconectar.'), 500); return; }
+        if (/ NOTICE .*(Login unsuccessful|Improperly formatted auth)/.test(line)) { status('error', tr('Twitch rechazó la conexión anónima.')); continue; }
         // Una línea con un formato inesperado no debe impedir procesar el resto.
         try {
           const room = parseRoomState(line); if (room) { avatars.learn(room.roomId, { login: room.channel }); loadEmotes(room.channel, room.roomId); loadBadges('*'); loadBadges(room.roomId); continue; }
@@ -299,22 +301,22 @@ function createTwitchReader({ emit, status, sendEmotes, sendAvatar = () => {}, s
         } catch (_) {}
       }
     });
-    ws.addEventListener('error', () => { if (socket === ws) status('error', 'No se pudo conectar al chat de Twitch. Comprueba tu conexión a internet.'); });
-    ws.addEventListener('close', () => { if (socket === ws && wanted) drop('Conexión perdida.'); });
+    ws.addEventListener('error', () => { if (socket === ws) status('error', tr('No se pudo conectar al chat de Twitch. Comprueba tu conexión a internet.')); });
+    ws.addEventListener('close', () => { if (socket === ws && wanted) drop(tr('Conexión perdida.')); });
   }
   return {
     connect(value) {
       channels = parseChannels(value);
-      if (!channels.length) { status('error', 'Escribe el nombre de al menos un canal de Twitch.'); return false; }
+      if (!channels.length) { status('error', tr('Escribe el nombre de al menos un canal de Twitch.')); return false; }
       this.disconnect(true); wanted = true; retry = 0; loadedRooms.clear();
-      status('connecting', 'Conectando al chat de Twitch…'); open(); return true;
+      status('connecting', tr('Conectando al chat de Twitch…')); open(); return true;
     },
     // Tras suspender/reanudar el PC la conexión suele estar muerta aunque parezca abierta: se rehace al momento.
-    reconnect() { if (wanted) { retry = 0; drop('Reconectando tras reanudar el equipo.', 500); } },
+    reconnect() { if (wanted) { retry = 0; drop(tr('Reconectando tras reanudar el equipo.'), 500); } },
     disconnect(silent) {
       wanted = false; clearTimeout(retryTimer); stopWatchdog();
       const s = socket; socket = null; try { s?.close(); } catch (_) {}
-      if (!silent) status('disconnected', 'Twitch desconectado.');
+      if (!silent) status('disconnected', tr('Twitch desconectado.'));
     }
   };
 }
