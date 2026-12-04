@@ -6,8 +6,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node tests/readers.test.cjs && node tests/new-features.test.cjs",
-    "dist:win": "electron-builder --win nsis --publish never",
-    "release": "electron-builder --win nsis --publish always"
+    "dist:win": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "electron": "^38.2.0",
