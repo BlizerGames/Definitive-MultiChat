@@ -26,7 +26,11 @@ Idiomas: español, inglés, francés, italiano y alemán. Se usa el idioma de Wi
 
 El indicador de la cabecera pone **ONLINE** cuando alguna plataforma conectada tiene un directo abierto y **OFFLINE** si no.
 
-Otras funciones: modo juego, bloqueo de posición, ignorar clics (**Ctrl+Shift+I**), emotes de Twitch y 7TV, insignias configurables (Ajustes → General → Insignias) y tarjeta de usuario de Twitch al pulsar un nombre.
+**OBS:** Ajustes → **OBS** te da una dirección para fuente de navegador (`http://127.0.0.1:4848/chat`) con su propia apariencia (transparencia, tamaño, letra, separación, insignias, ocultar mensajes tras X segundos, ocultar comandos de bots…), independiente de la ventana del chat.
+
+**Atajos:** **Ctrl+Shift+I** ignorar clics · **Ctrl+Alt+Shift+T** siempre encima (activar/desactivar).
+
+Otras funciones: modo juego, bloqueo de posición, emotes de Twitch y 7TV, insignias configurables (Ajustes → General → Insignias) y tarjeta de usuario de Twitch al pulsar un nombre.
 
 ## Qué se recibe
 | | Twitch | YouTube | Kick | TikTok |

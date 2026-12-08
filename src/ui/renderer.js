@@ -353,3 +353,10 @@ window.blizer.on('twitch-badges', updateTwitchBadges);
 window.blizer.on('source-avatar', updateSourceAvatar);
 window.blizer.on('platform-status', updatePlatformStatus);
 window.blizer.on('live-state', updateLiveState);
+// Aviso breve en la franja inferior al usar Ctrl+Alt+Shift+T.
+let topmostTimer = null;
+window.blizer.on('topmost-changed', on => {
+  const note = $('topmost-note'); if (!note) return;
+  note.textContent = t(on ? 'Siempre encima: activado' : 'Siempre encima: desactivado'); note.classList.add('flash');
+  clearTimeout(topmostTimer); topmostTimer = setTimeout(() => { note.textContent = t('Ctrl+Alt+Shift+T: siempre encima'); note.classList.remove('flash'); }, 2500);
+});

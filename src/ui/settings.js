@@ -3,7 +3,7 @@ let locked = false;
 let clickThrough = false;
 let settings = { opacity: 30, bg: 'dark', density: 'normal', fontSize: 12, messageSpacing: 4, gameMode: true, showSourceAvatar: true };
 function sendSettings(extra = {}) {
-  settings = { ...settings, opacity: Number($('opacity').value), bg: $('bg').value, density: $('density').value, fontSize: Number($('font-size').value), messageSpacing: Number($('message-spacing').value), gameMode: $('game-mode').checked, showSourceAvatar: $('show-source-avatar').checked, ...badgeValues(), ...extra };
+  settings = { ...settings, opacity: Number($('opacity').value), bg: $('bg').value, density: $('density').value, fontSize: Number($('font-size').value), messageSpacing: Number($('message-spacing').value), gameMode: $('game-mode').checked, alwaysOnTop: $('always-on-top').checked, showSourceAvatar: $('show-source-avatar').checked, ...badgeValues(), ...extra };
   $('opval').textContent = `${settings.opacity}%`; $('fontval').textContent = `${settings.fontSize} px`; $('spacingval').textContent = `${settings.messageSpacing} px`;
   window.blizer.applySettings(settings);
 }
@@ -18,6 +18,8 @@ $('opacity').addEventListener('input', () => sendSettings());
 $('font-size').addEventListener('input', () => sendSettings());
 $('message-spacing').addEventListener('input', () => sendSettings());
 $('game-mode').addEventListener('change', () => sendSettings());
+function updateTopmostOptions() { $('game-mode-row').classList.toggle('disabled', !$('always-on-top').checked); }
+$('always-on-top').addEventListener('change', () => { updateTopmostOptions(); sendSettings(); });
 $('show-source-avatar').addEventListener('change', () => sendSettings());
 $('bg').addEventListener('change', () => sendSettings());
 $('density').addEventListener('change', () => sendSettings());
@@ -54,12 +56,36 @@ window.blizer.on('update-status', s => {
 $('update-install').addEventListener('click', () => window.blizer.installUpdate());
 $('language').value = 'auto';
 $('language').addEventListener('change', () => window.blizer.setLanguage($('language').value));
+// --- Chat para OBS ---
+let overlay = {};
+const ovInputs = document.querySelectorAll('[data-ov]');
+function showOverlay() {
+  ovInputs.forEach(i => { const v = overlay[i.dataset.ov]; if (v === undefined) return; if (i.type === 'checkbox') i.checked = Boolean(v); else i.value = v; });
+  ovInputs.forEach(i => { const out = $(i.id + '-out'); if (out) out.textContent = i.value + i.dataset.unit; });
+  $('ov-badge-options').classList.toggle('disabled', !$('ov-showBadges').checked);
+}
+function sendOverlay() {
+  ovInputs.forEach(i => { overlay[i.dataset.ov] = i.type === 'checkbox' ? i.checked : (i.type === 'range' || i.type === 'number') ? Number(i.value) : i.value; });
+  showOverlay(); window.blizer.applyOverlaySettings(overlay);
+}
+ovInputs.forEach(i => i.addEventListener(i.type === 'range' ? 'input' : 'change', sendOverlay));
+function showOverlayStatus(st) {
+  if (!st) return;
+  $('ov-url').value = st.url || '';
+  $('ov-status').textContent = !st.enabled ? t('Desactivado') : st.error ? t('No se pudo abrir el puerto ({error}). Prueba con otro.', { error: st.error }) : t('Listo. Pega la dirección en OBS.');
+  $('ov-status').dataset.state = !st.enabled ? 'disconnected' : st.error ? 'error' : 'connected';
+}
+window.blizer.on('overlay-status', showOverlayStatus);
+$('ov-copy').addEventListener('click', () => { if ($('ov-url').value) navigator.clipboard.writeText($('ov-url').value).then(() => { $('ov-copy').textContent = t('Copiado'); setTimeout(() => { $('ov-copy').textContent = t('Copiar'); }, 1500); }); });
+$('ov-preview').addEventListener('click', () => window.blizer.openOverlayPreview());
 window.blizer.on('settings-initial', async initial => {
+  if (initial?.overlay) { overlay = { ...initial.overlay }; showOverlay(); }
+  showOverlayStatus(initial?.overlayStatus);
   if (initial?.appearance?.language) $('language').value = initial.appearance.language;
   if (initial.version) $('app-version').textContent = 'Definitive MultiChat · v' + initial.version;
   if (initial?.appearance) {
     settings = { ...settings, ...initial.appearance };
-    $('opacity').value = settings.opacity; $('bg').value = settings.bg; $('density').value = settings.density; $('font-size').value = settings.fontSize || 12; $('message-spacing').value = settings.messageSpacing ?? 4; $('game-mode').checked = settings.gameMode !== false; $('show-source-avatar').checked = settings.showSourceAvatar !== false; document.querySelectorAll('[data-badge]').forEach(i => { i.checked = settings[i.dataset.badge] !== false; }); updateBadgeOptions(); $('opval').textContent = `${settings.opacity}%`; $('fontval').textContent = `${settings.fontSize || 12} px`; $('spacingval').textContent = `${settings.messageSpacing ?? 4} px`;
+    $('opacity').value = settings.opacity; $('bg').value = settings.bg; $('density').value = settings.density; $('font-size').value = settings.fontSize || 12; $('message-spacing').value = settings.messageSpacing ?? 4; $('game-mode').checked = settings.gameMode !== false; $('always-on-top').checked = settings.alwaysOnTop !== false; updateTopmostOptions(); $('show-source-avatar').checked = settings.showSourceAvatar !== false; document.querySelectorAll('[data-badge]').forEach(i => { i.checked = settings[i.dataset.badge] !== false; }); updateBadgeOptions(); $('opval').textContent = `${settings.opacity}%`; $('fontval').textContent = `${settings.fontSize || 12} px`; $('spacingval').textContent = `${settings.messageSpacing ?? 4} px`;
   }
   try {
     const c = await window.blizer.getConnectionConfig();

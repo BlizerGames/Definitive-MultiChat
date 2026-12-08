@@ -1,0 +1,20 @@
+/* Chat para OBS: solo los mensajes, sin cabecera ni controles. */
+html, body.obs { background: transparent !important; overflow: hidden; }
+body.obs { padding: 0; }
+body.obs .topbar, body.obs .status, body.obs .bottom-note, body.obs .resize-handle, body.obs .jump-new, body.obs .user-card { display: none !important; }
+body.obs .panel { width: var(--ov-width, 100%); height: var(--ov-height, 100%); }
+body.obs .panel[data-solid="off"] { border-color: transparent; box-shadow: none; backdrop-filter: none; }
+body.obs .messages { overflow: hidden; display: flex; flex-direction: column; scrollbar-width: none; }
+body.obs .messages::-webkit-scrollbar { display: none; }
+body.obs[data-align="bottom"] .messages > :first-child { margin-top: auto; }
+body.obs .name.clickable { cursor: default; text-decoration: none; }
+body.obs.text-shadow .msg { text-shadow: 0 1px 2px #000d, 0 0 4px #000a; }
+body.obs.no-anim .message-enter { animation: none !important; }
+body.obs.no-lines .msg { border-bottom-color: transparent; }
+body.obs .msg.fade-out { opacity: 0; transition: opacity .6s ease; }
+body.obs[data-font="segoe"] .panel { font-family: "Segoe UI", Arial, sans-serif; }
+body.obs[data-font="verdana"] .panel { font-family: Verdana, Geneva, sans-serif; }
+body.obs[data-font="trebuchet"] .panel { font-family: "Trebuchet MS", Arial, sans-serif; }
+body.obs[data-font="georgia"] .panel { font-family: Georgia, serif; }
+body.obs[data-font="impact"] .panel { font-family: Impact, "Arial Black", sans-serif; letter-spacing: .3px; }
+body.obs[data-font="mono"] .panel { font-family: Consolas, "Courier New", monospace; }

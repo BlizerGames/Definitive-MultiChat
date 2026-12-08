@@ -11,3 +11,7 @@ input[type=text],input[type=password]{width:100%;background:#24212e;color:#f5f0f
 
 header .logo{width:34px;height:34px;border-radius:8px}
 .update-banner{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#2a1f45;border-bottom:1px solid #a970ff44;font-size:12px}.update-banner[hidden]{display:none}.update-banner span{flex:1}.update-banner button{width:auto;margin:0;padding:6px 10px}
+
+.url-row{display:flex;gap:8px;align-items:center}.url-row input{flex:1;min-width:0;background:#24212e;color:#f5f0ff;border:1px solid #ffffff24;border-radius:6px;padding:8px;font-size:12px}.url-row button{width:auto;margin:0}
+
+#game-mode-row.disabled{opacity:.45;pointer-events:none}

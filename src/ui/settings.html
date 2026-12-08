@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ajustes · Definitive MultiChat</title><link rel="stylesheet" href="settings.css"></head><body>
 <header><img class="logo" src="icon.png" alt=""><div><h1>Ajustes</h1><p id="app-version">Definitive MultiChat</p></div></header>
 <div id="update-banner" class="update-banner" hidden><span id="update-text"></span><button id="update-install" hidden>Reiniciar y actualizar</button></div>
-<nav class="tabs" aria-label="Apartados de ajustes"><button type="button" class="tab active" data-tab="general">General</button><button type="button" class="tab" data-tab="login">Conexiones</button></nav>
+<nav class="tabs" aria-label="Apartados de ajustes"><button type="button" class="tab active" data-tab="general">General</button><button type="button" class="tab" data-tab="login">Conexiones</button><button type="button" class="tab" data-tab="obs">OBS</button></nav>
 <main>
   <div class="tab-panel active" id="tab-general">
     <section class="group"><h2>Idioma</h2><select id="language" aria-label="Idioma"><option value="auto">Automático (idioma de Windows)</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></section>
@@ -19,7 +19,7 @@
       <label class="toggle-row" for="badge-global"><input id="badge-global" data-badge="badgeGlobal" type="checkbox" checked> Globales (moderador, VIP, Prime, verificado…)</label></div>
       <p class="hint">Twitch, YouTube y Kick. TikTok no muestra insignias. Pulsa el nombre de alguien de Twitch para ver su tarjeta: perfil, si te sigue o está suscrito, y sus mensajes.</p></section>
     <section class="group"><h2>Chat compartido de Twitch</h2><label class="toggle-row" for="show-source-avatar"><input id="show-source-avatar" type="checkbox" checked> Mostrar la foto del canal junto a cada nombre</label><p class="hint">Cuando haces stream compartido, cada mensaje muestra la foto de perfil del canal donde se escribió, igual que el chat de Twitch. Solo aparece durante una sesión de chat compartido.</p></section>
-    <section class="group"><h2>Modo juego</h2><label class="toggle-row" for="game-mode"><input id="game-mode" type="checkbox" checked> Priorizar la superposición sobre el juego</label><p class="hint">Activa la ventana siempre visible y en el nivel superior. Para verla sobre un juego, usa Pantalla completa sin bordes / Ventana sin bordes. Los juegos en pantalla completa exclusiva pueden ocultar cualquier overlay externo.</p></section>
+    <section class="group"><h2>Modo juego</h2><label class="toggle-row" for="always-on-top"><input id="always-on-top" type="checkbox" checked> Mantener el chat por encima de las demás ventanas</label><label class="toggle-row" id="game-mode-row" for="game-mode"><input id="game-mode" type="checkbox" checked> Priorizar la superposición sobre el juego</label><p class="hint">Activa la ventana siempre visible y en el nivel superior. Para verla sobre un juego, usa Pantalla completa sin bordes / Ventana sin bordes. Los juegos en pantalla completa exclusiva pueden ocultar cualquier overlay externo.</p><p class="hint">Atajo global: Ctrl + Alt + Shift + T para activar o desactivar «por encima de las demás ventanas».</p></section>
     <section class="group"><h2>Interacción</h2><button id="lock" class="secondary">🔓 Bloquear posición y tamaño</button><button id="clickthrough" class="secondary">Activar ignorar clics</button><p class="hint">Atajo global: Ctrl + Shift + I para alternar ignorar clics y recuperar el control.</p></section>
   </div>
   <div class="tab-panel" id="tab-login">
@@ -41,6 +41,32 @@
       <div class="platform-status" id="login-tiktok-status">Preparado para conectar</div><button data-connect="tiktok">Conectar con TikTok</button><button data-disconnect="tiktok" class="secondary">Desconectar TikTok</button>
       <p class="hint">La app espera sola a que empieces un LIVE y se engancha a sus comentarios. Función no oficial: TikTok no ofrece una forma pública de leer el chat, así que se lee su web en segundo plano (sin vídeo ni sonido). Si TikTok cambia su web puede dejar de funcionar hasta que se actualice la app.</p></section>
     <section class="group"><h2>Diagnóstico</h2><button id="open-debug-log" class="secondary">Abrir registro de diagnóstico</button><p class="hint">Archivo con datos técnicos de las conexiones (códigos y pasos, nunca mensajes del chat). Útil si alguna plataforma falla o se queda parada.</p></section>
+  </div>
+  <div class="tab-panel" id="tab-obs">
+    <section class="group"><h2>Fuente de navegador para OBS</h2><label class="toggle-row" for="ov-enabled"><input id="ov-enabled" data-ov="enabled" type="checkbox"> Activar el chat para OBS</label>
+      <label for="ov-url">Dirección para OBS</label><div class="url-row"><input id="ov-url" type="text" readonly><button id="ov-copy" type="button" class="secondary">Copiar</button></div>
+      <div class="platform-status" id="ov-status"></div><button id="ov-preview" type="button" class="secondary">Ver en el navegador</button>
+      <p class="hint">En OBS: Fuentes → + → Navegador → pega esta dirección en URL. Pon el ancho y el alto que quieras para la fuente (por ejemplo 400 × 600). Fondo transparente: no hace falta CSS personalizado. Estos ajustes solo cambian el chat de OBS, no la ventana del chat.</p>
+      <label for="ov-port">Puerto</label><input id="ov-port" data-ov="port" type="number" min="1024" max="65535" step="1"><p class="hint">Cámbialo solo si otro programa ya usa el 4848.</p></section>
+    <section class="group"><h2>Apariencia en OBS</h2>
+      <label for="ov-opacity">Opacidad del fondo <output id="ov-opacity-out"></output></label><input id="ov-opacity" data-ov="opacity" data-unit="%" type="range" min="0" max="100" step="1"><div class="scale"><span>Transparente</span><span>Opaco</span></div>
+      <label for="ov-bg">Color del fondo</label><select id="ov-bg" data-ov="bg"><option value="dark">Oscuro</option><option value="purple">Morado</option><option value="blue">Azul</option><option value="clear">Negro suave</option></select>
+      <label for="ov-fontSize">Tamaño de las letras <output id="ov-fontSize-out"></output></label><input id="ov-fontSize" data-ov="fontSize" data-unit=" px" type="range" min="10" max="48" step="1"><div class="scale"><span>Pequeñas</span><span>Grandes</span></div>
+      <label for="ov-messageSpacing">Distancia entre mensajes <output id="ov-messageSpacing-out"></output></label><input id="ov-messageSpacing" data-ov="messageSpacing" data-unit=" px" type="range" min="0" max="40" step="1"><div class="scale"><span>Juntos</span><span>Separados</span></div>
+      <div class="dimensions"><div><label for="ov-width">Anchura (px)</label><input id="ov-width" data-ov="width" type="number" min="0" max="4000" step="10"></div><div><label for="ov-height">Altura (px)</label><input id="ov-height" data-ov="height" type="number" min="0" max="4000" step="10"></div></div>
+      <p class="hint">0 = ocupa toda la fuente de OBS.</p>
+      <label for="ov-font">Tipo de letra</label><select id="ov-font" data-ov="font"><option value="default">Arial</option><option value="segoe">Segoe UI</option><option value="verdana">Verdana</option><option value="trebuchet">Trebuchet MS</option><option value="georgia">Georgia</option><option value="impact">Impact</option><option value="mono">Consolas</option></select>
+      <label for="ov-align">Posición de los mensajes</label><select id="ov-align" data-ov="align"><option value="bottom">Abajo (los nuevos empujan hacia arriba)</option><option value="top">Arriba</option></select>
+      <label class="toggle-row" for="ov-textShadow"><input id="ov-textShadow" data-ov="textShadow" type="checkbox"> Sombra en el texto (se lee mejor sobre el juego)</label>
+      <label class="toggle-row" for="ov-animation"><input id="ov-animation" data-ov="animation" type="checkbox"> Animación al llegar cada mensaje</label>
+      <label class="toggle-row" for="ov-separators"><input id="ov-separators" data-ov="separators" type="checkbox"> Líneas entre mensajes</label></section>
+    <section class="group"><h2>Mensajes en OBS</h2>
+      <label for="ov-hideAfter">Ocultar cada mensaje tras (segundos)</label><input id="ov-hideAfter" data-ov="hideAfter" type="number" min="0" max="3600" step="5"><p class="hint">0 = no se ocultan nunca.</p>
+      <label class="toggle-row" for="ov-showEvents"><input id="ov-showEvents" data-ov="showEvents" type="checkbox"> Mostrar suscripciones, regalos, raids y bits</label>
+      <label class="toggle-row" for="ov-hideCommands"><input id="ov-hideCommands" data-ov="hideCommands" type="checkbox"> Ocultar comandos de bots (mensajes que empiezan por !)</label></section>
+    <section class="group"><h2>Insignias en OBS</h2><label class="toggle-row" for="ov-showBadges"><input id="ov-showBadges" data-ov="showBadges" type="checkbox"> Mostrar insignias</label>
+      <div class="badge-options" id="ov-badge-options"><label class="toggle-row" for="ov-badgePlatform"><input id="ov-badgePlatform" data-ov="badgePlatform" type="checkbox"> Plataforma (Twitch, YouTube, Kick, TikTok)</label><label class="toggle-row" for="ov-badgeSub"><input id="ov-badgeSub" data-ov="badgeSub" type="checkbox"> Suscriptor / miembro</label><label class="toggle-row" for="ov-badgeChannel"><input id="ov-badgeChannel" data-ov="badgeChannel" type="checkbox"> Exclusivas del canal (bits, etc.)</label><label class="toggle-row" for="ov-badgeGlobal"><input id="ov-badgeGlobal" data-ov="badgeGlobal" type="checkbox"> Globales (moderador, VIP, Prime, verificado…)</label></div>
+      <label class="toggle-row" for="ov-showSourceAvatar"><input id="ov-showSourceAvatar" data-ov="showSourceAvatar" type="checkbox"> Mostrar la foto del canal junto a cada nombre</label></section>
   </div>
   <p class="footnote">Puedes elegir qué insignias se muestran junto al nombre en General → Insignias.</p>
 </main><script src="i18n.js"></script><script src="settings.js"></script></body></html>

@@ -49,3 +49,5 @@ img.badge{width:auto;max-width:30px;object-fit:contain}
 .card-official{border:1px solid #b68cff66;border-radius:6px;background:#6d3fd655;color:#fff;padding:6px;cursor:pointer;font-weight:700}.card-official:hover{background:#6d3fd6aa}
 
 .brand .logo{width:18px;height:18px;border-radius:4px}
+
+.bottom-note{display:flex;flex-wrap:wrap;gap:3px 12px}#topmost-note.flash{color:#c9aaff;font-weight:700}

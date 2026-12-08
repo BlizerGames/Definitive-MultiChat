@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## v3.2 — Chat para OBS y siempre encima
+- **Chat para OBS:** fuente de navegador en `http://127.0.0.1:4848/chat` (Ajustes → OBS) con ajustes propios, separados del chat principal: transparencia y color del fondo, ancho y alto, tamaño de letra, separación, tipo de letra, posición abajo/arriba, sombra, animación, líneas, insignias, ocultar mensajes tras X segundos, ocultar comandos (!) y mostrar u ocultar eventos. Los cambios se ven en OBS al momento.
+- **Siempre encima opcional:** nueva casilla en Ajustes → General → Modo juego y atajo global **Ctrl+Alt+Shift+T**.
+- La franja inferior del chat muestra todos los atajos.
+- Corregido: al abrir la app se ignoraba el ajuste de modo juego.
+
 ## v3.1 — Idiomas y ONLINE/OFFLINE
 - **5 idiomas:** español, inglés, francés, italiano y alemán. La app usa el idioma de Windows y se puede cambiar en Ajustes → General → Idioma. El instalador también sale en el idioma de Windows.
 - **ONLINE / OFFLINE:** el indicador del chat (antes «EN DIRECTO»/«DEMO») pone ONLINE cuando alguna plataforma conectada tiene un directo abierto y OFFLINE si no. Twitch se comprueba cada 90 s con la API pública de IVR, Kick desde su propia página y YouTube/TikTok al conectarse al chat del directo.

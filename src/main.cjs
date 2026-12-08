@@ -8,6 +8,52 @@ const { kickAdapter } = require('./platforms/kick.cjs');
 const { tiktokAdapter } = require('./platforms/tiktok.cjs');
 const { openHiddenPage } = require('./hidden-page.cjs');
 const i18n = require('./i18n.cjs');
+const { createOverlayServer } = require('./overlay-server.cjs');
+
+// Chat para OBS (fuente de navegador): ajustes propios, separados del chat principal.
+const OVERLAY_DEFAULTS = {
+  enabled: true, port: 4848, opacity: 0, bg: 'dark', fontSize: 18, messageSpacing: 6, width: 0, height: 0,
+  font: 'default', align: 'bottom', textShadow: true, animation: true, separators: false, hideAfter: 0, showEvents: true, hideCommands: false,
+  showBadges: true, badgePlatform: true, badgeSub: true, badgeChannel: true, badgeGlobal: true, showSourceAvatar: true
+};
+let overlaySettings = { ...OVERLAY_DEFAULTS };
+let overlayStatus = { enabled: false, url: '', error: '' };
+const OVERLAY_CHANNELS = new Set(['chat-message', 'seven-tv-emotes', 'twitch-badges', 'source-avatar', 'platform-status', 'live-state']);
+const overlayCache = new Map();   // emotes, insignias y fotos: se reenvían a OBS si recarga la fuente
+const overlayRecent = [];         // últimos mensajes, para que la fuente no aparezca vacía al recargar
+const overlay = createOverlayServer({
+  uiDir: path.join(__dirname, 'ui'),
+  log: line => debugLog(line),
+  getInit: () => ({
+    i18n: { lang: i18n.getLanguage(), table: i18n.tableFor() },
+    settings: overlaySettings,
+    replay: [...overlayCache.values(), ...Object.values(lastStatus).map(v => ({ channel: 'platform-status', value: v })), { channel: 'live-state', value: { ...live } }, ...overlayRecent]
+  })
+});
+function toOverlay(channel, value) {
+  if (!OVERLAY_CHANNELS.has(channel)) return;
+  if (channel === 'chat-message') { overlayRecent.push({ channel, value }); if (overlayRecent.length > 60) overlayRecent.shift(); }
+  else if (channel !== 'platform-status' && channel !== 'live-state') overlayCache.set(channel + ':' + String(value?.scope ?? value?.channel ?? value?.roomId ?? ''), { channel, value });
+  overlay.broadcast(channel, value);
+}
+function cleanOverlaySettings(input) {
+  const out = { ...overlaySettings };
+  for (const [k, def] of Object.entries(OVERLAY_DEFAULTS)) {
+    if (!input || !(k in input)) continue;
+    const v = input[k];
+    if (typeof def === 'boolean') out[k] = Boolean(v);
+    else if (typeof def === 'number') { const n = Number(v); if (Number.isFinite(n)) out[k] = Math.round(n); }
+    else if (typeof v === 'string' && /^[a-z]{1,20}$/.test(v)) out[k] = v;
+  }
+  out.port = Math.max(1024, Math.min(65535, out.port || 4848));
+  return out;
+}
+async function restartOverlay() {
+  overlay.stop();
+  if (!overlaySettings.enabled) overlayStatus = { enabled: false, url: '', error: '' };
+  else { const r = await overlay.start(overlaySettings.port); overlayStatus = { enabled: true, url: r.ok ? overlay.url : '', error: r.ok ? '' : r.error }; }
+  sendToSettings('overlay-status', overlayStatus);
+}
 
 let chatWin;
 let settingsWin;
@@ -16,7 +62,7 @@ let savedWindowBounds = null;
 let persistWindowTimer = null;
 let clickThrough = false;
 let operation = null;
-let currentSettings = { opacity: 30, bg: 'dark', density: 'normal', fontSize: 12, messageSpacing: 4, gameMode: true, language: 'auto', showSourceAvatar: true, showBadges: true, badgePlatform: true, badgeSub: true, badgeChannel: true, badgeGlobal: true };
+let currentSettings = { opacity: 30, bg: 'dark', density: 'normal', fontSize: 12, messageSpacing: 4, gameMode: true, alwaysOnTop: true, language: 'auto', showSourceAvatar: true, showBadges: true, badgePlatform: true, badgeSub: true, badgeChannel: true, badgeGlobal: true };
 // Sin claves ni cuentas: solo hace falta saber qué canal leer.
 // Cada plataforma: campo con el canal/usuario y si estaba conectada (para reconectar sola al abrir la app).
 const PLATFORMS = {
@@ -52,6 +98,7 @@ function loadConfig() {
     currentSettings = { ...currentSettings, ...(saved.appearance || {}) };
     savedWindowBounds = saved.windowBounds && typeof saved.windowBounds === 'object' ? saved.windowBounds : null;
     locked = Boolean(saved.locked);
+    overlaySettings = cleanOverlaySettings(saved.overlay || {});
     const c = saved.connections || {};
     // Solo se recuperan los campos conocidos; los tokens y secretos de versiones anteriores se descartan al volver a guardar.
     for (const p of Object.values(PLATFORMS)) {
@@ -67,11 +114,20 @@ function saveConfig() {
       appearance: currentSettings,
       windowBounds: chatWin && !chatWin.isDestroyed() ? chatWin.getBounds() : savedWindowBounds,
       locked,
-      connections: connectionConfig
+      connections: connectionConfig,
+      overlay: overlaySettings
     }, null, 2), { mode: 0o600 });
   } catch (e) { console.error('No se pudo guardar la configuración local:', e.message); }
 }
+// Siempre visible: por encima de todo (modo juego = nivel más alto, también sobre juegos sin bordes) o como una ventana normal.
+function applyTopmost() {
+  if (!chatWin || chatWin.isDestroyed()) return;
+  if (currentSettings.alwaysOnTop === false) { chatWin.setAlwaysOnTop(false); chatWin.setVisibleOnAllWorkspaces(false); }
+  else if (currentSettings.gameMode) { chatWin.setAlwaysOnTop(true, 'screen-saver'); chatWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); }
+  else { chatWin.setAlwaysOnTop(true, 'floating'); chatWin.setVisibleOnAllWorkspaces(false); }
+}
 function sendToChat(channel, value) {
+  toOverlay(channel, value);
   if (chatWin && !chatWin.isDestroyed()) chatWin.webContents.send(channel, value);
 }
 function sendToSettings(channel, value) {
@@ -87,6 +143,7 @@ ipcMain.on('set-language', (_event, value) => {
   currentSettings.language = ['auto', ...i18n.LANGS].includes(value) ? value : 'auto';
   applyLanguage(); saveConfig();
   for (const w of [chatWin, settingsWin]) if (w && !w.isDestroyed()) w.webContents.reload();
+  overlay.broadcast('reload', true);
   if (settingsWin && !settingsWin.isDestroyed()) settingsWin.setTitle(i18n.t('Ajustes') + ' · Definitive MultiChat');
 });
 
@@ -134,8 +191,7 @@ function createChatWindow() {
     icon: APP_ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
-  chatWin.setAlwaysOnTop(true, 'screen-saver');
-  chatWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  applyTopmost();
   chatWin.loadFile(path.join(__dirname, 'ui', 'index.html'));
   chatWin.once('ready-to-show', () => {
     chatWin.show(); chatWin.webContents.send('settings-changed', currentSettings); chatWin.webContents.send('position-lock-changed', locked); chatWin.setResizable(!locked);
@@ -154,7 +210,7 @@ function createChatWindow() {
   });
 }
 function sendSettingsInitial() {
-  sendToSettings('settings-initial', { appearance: currentSettings, connections: connectionConfig, version: app.getVersion() });
+  sendToSettings('settings-initial', { appearance: currentSettings, connections: connectionConfig, version: app.getVersion(), overlay: overlaySettings, overlayStatus });
   if (updateState) sendToSettings('update-status', updateState);
   replayStatuses(sendToSettings);
 }
@@ -224,6 +280,7 @@ app.whenReady().then(() => {
   loadConfig();
   createChatWindow();
   startAutoUpdates();
+  restartOverlay();
   // Reconexión automática: solo si la plataforma estaba conectada al cerrar la app.
   setTimeout(() => {
     for (const [platform, p] of Object.entries(PLATFORMS)) if (connectionConfig[p.enabled] && connectionConfig[p.field]) readers[platform].connect(connectionConfig[p.field]);
@@ -233,6 +290,14 @@ app.whenReady().then(() => {
     debugLog('equipo reanudado: reconectando plataformas');
     setTimeout(() => { for (const reader of Object.values(readers)) reader.reconnect(); }, 3000);
   });
+  // Siempre encima: Ctrl+Alt+Shift+T (combinación que no usan Windows ni los programas habituales).
+  const okTop = globalShortcut.register('Control+Alt+Shift+T', () => {
+    currentSettings.alwaysOnTop = currentSettings.alwaysOnTop === false;
+    applyTopmost(); saveConfig();
+    sendToChat('topmost-changed', currentSettings.alwaysOnTop);
+    if (settingsWin && !settingsWin.isDestroyed() && settingsWin.isVisible()) sendSettingsInitial();
+  });
+  if (!okTop) debugLog('atajo Ctrl+Alt+Shift+T ocupado por otro programa');
   globalShortcut.register('Control+Shift+I', () => {
     clickThrough = !clickThrough;
     if (chatWin && !chatWin.isDestroyed()) chatWin.setIgnoreMouseEvents(clickThrough, { forward: true });
@@ -240,6 +305,14 @@ app.whenReady().then(() => {
   });
 });
 ipcMain.on('open-settings', () => createSettingsWindow());
+ipcMain.on('apply-overlay-settings', (_event, value) => {
+  const before = overlaySettings;
+  overlaySettings = cleanOverlaySettings(value);
+  saveConfig();
+  if (before.enabled !== overlaySettings.enabled || before.port !== overlaySettings.port) restartOverlay();
+  overlay.broadcast('overlay-settings', overlaySettings);
+});
+ipcMain.on('open-overlay-preview', () => { if (overlayStatus.url) shell.openExternal(overlayStatus.url); });
 
 // Actualizaciones automáticas: la app instalada busca la última versión publicada en GitHub Releases,
 // la descarga en segundo plano y la instala al cerrar (o al pulsar "Reiniciar y actualizar" en Ajustes).
@@ -312,12 +385,10 @@ ipcMain.on('apply-settings', (_event, settings) => {
   if (Number.isFinite(Number(settings.fontSize))) currentSettings.fontSize = Math.max(10, Math.min(24, Number(settings.fontSize)));
   if (Number.isFinite(Number(settings.messageSpacing))) currentSettings.messageSpacing = Math.max(0, Math.min(20, Number(settings.messageSpacing)));
   if (typeof settings.gameMode === 'boolean') currentSettings.gameMode = settings.gameMode;
+  if (typeof settings.alwaysOnTop === 'boolean') currentSettings.alwaysOnTop = settings.alwaysOnTop;
   if (typeof settings.showSourceAvatar === 'boolean') currentSettings.showSourceAvatar = settings.showSourceAvatar;
   for (const key of ['showBadges', 'badgePlatform', 'badgeSub', 'badgeChannel', 'badgeGlobal']) if (typeof settings[key] === 'boolean') currentSettings[key] = settings[key];
-  if (chatWin && !chatWin.isDestroyed()) {
-    if (currentSettings.gameMode) { chatWin.setAlwaysOnTop(true, 'screen-saver'); chatWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); }
-    else { chatWin.setAlwaysOnTop(true, 'floating'); chatWin.setVisibleOnAllWorkspaces(false); }
-  }
+  applyTopmost();
   if (chatWin && !chatWin.isDestroyed()) {
     if (Number.isFinite(Number(settings.width)) || Number.isFinite(Number(settings.height))) {
       const b = chatWin.getBounds();
