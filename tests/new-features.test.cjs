@@ -117,5 +117,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const kb = kick.kickBadges({ badges_v2: [{ name: 'level', badge_type: 'global', image_url: 'https://k/l.png', metadata: { level: 9 }, selected: true }, { name: 'level', badge_type: 'global', image_url: 'https://k/x.png', selected: false }, { name: 'subscriber', badge_type: 'channel', image_url: 'https://k/s.png' }, { name: 'custom', badge_type: 'channel', image_url: 'https://k/c.png' }] });
   assert.deepEqual(kb.map(b => b.cat), ['global', 'sub', 'channel']); ok('Kick: global, suscriptor y del canal; las no seleccionadas fuera');
 
+  const kf = kick.kickEventToMessage('App\\Events\\FollowersUpdated', { username: 'pepe', followed: true, followersCount: 10 });
+  assert.equal(kf.eventType, 'follow'); assert.equal(kf.user, 'pepe');
+  assert.equal(kick.kickEventToMessage('App\\Events\\FollowersUpdated', { username: 'pepe', followed: false }), null);
+  assert.equal(kick.parseKickFrame(JSON.stringify({ push: { channel: 'channel.42', pub: { data: { event: 'App\\Events\\FollowersUpdated', data: JSON.stringify({ username: 'ana', followed: true }) } } } })).length, 1); ok('Kick: follows nuevos sí, unfollows no');
+  assert.equal(tt.tiktokPayloadToMessage({ type: 'follow', user: 'gemma', text: 'gemma followed the host' }).eventType, 'follow'); ok('TikTok: aviso de follow');
+  const hl = tw.parsePrivmsg('@msg-id=highlighted-message;display-name=Ana;tmi-sent-ts=1 :ana!ana@ana.tmi.twitch.tv PRIVMSG #canal :mírame');
+  assert.equal(hl.highlighted, true); assert.equal(hl.userInput, 'mírame'); ok('Twitch: mensaje destacado marcado para fijar');
+
   console.log(`\n${n} pruebas OK`); process.exit(0);
 })().catch(e => { console.error('\n✘ FALLO:', e.message, '\n', e.stack.split('\n').slice(1, 4).join('\n')); process.exit(1); });

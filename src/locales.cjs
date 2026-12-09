@@ -145,6 +145,7 @@ module.exports = {
   'racha de {n}': ['{n} streak', 'série de {n}', 'serie di {n}', '{n} in Folge'],
   '⭐ se ha suscrito con Prime': ['⭐ subscribed with Prime', '⭐ s’est abonné avec Prime', '⭐ si è abbonato con Prime', '⭐ hat mit Prime abonniert'],
   '⭐ se ha suscrito al Nivel {tier}': ['⭐ subscribed at Tier {tier}', '⭐ s’est abonné au niveau {tier}', '⭐ si è abbonato al livello {tier}', '⭐ hat Stufe {tier} abonniert'],
+  '❤️ ha empezado a seguir el canal': ['❤️ followed the channel', '❤️ suit maintenant la chaîne', '❤️ ha iniziato a seguire il canale', '❤️ folgt jetzt dem Kanal'],
   '⭐ se ha suscrito al canal': ['⭐ subscribed to the channel', '⭐ s’est abonné à la chaîne', '⭐ si è abbonato al canale', '⭐ hat den Kanal abonniert'],
   '⭐ ha renovado su suscripción': ['⭐ resubscribed', '⭐ a renouvelé son abonnement', '⭐ ha rinnovato l’abbonamento', '⭐ hat sein Abo verlängert'],
   '🎁 ha regalado una suscripción{tier}{months} a {to}': ['🎁 gifted a{tier} subscription{months} to {to}', '🎁 a offert un abonnement{tier}{months} à {to}', '🎁 ha regalato un abbonamento{tier}{months} a {to}', '🎁 hat {to} ein Abo{tier}{months} geschenkt'],

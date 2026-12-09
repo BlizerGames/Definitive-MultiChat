@@ -292,6 +292,7 @@ function addLiveMessage(data) {
     renderMessageContents(p, messageText, data);
     article.appendChild(p);
   }
+  if (data.highlighted) pinMessage(article);
   // Inserción binaria: conserva el orden cronológico sin ordenar todo el chat en cada mensaje.
   const timestamp = Number(article.dataset.timestamp);
   const liveItems = messages.querySelectorAll('.live-msg');
@@ -318,6 +319,20 @@ function addLiveMessage(data) {
     messages.scrollTop = oldScrollTop;
   }
   unseenCount++; showJump();
+}
+// Mensaje destacado (puntos del canal): se fija arriba del chat durante 1 minuto desde que se canjeó.
+const PIN_MS = 60000;
+let pinBox = null;
+function pinMessage(article) {
+  const left = Number(article.dataset.timestamp) + PIN_MS - Date.now();
+  if (left <= 0) return;   // historial antiguo (p. ej. al abrir OBS): ya pasó su minuto
+  if (!pinBox) { pinBox = document.createElement('section'); pinBox.className = 'pinned-box'; messages.parentNode.insertBefore(pinBox, messages); }
+  const pin = article.cloneNode(true);
+  pin.classList.remove('live-msg', 'message-enter'); pin.classList.add('pinned-msg');
+  pin.querySelectorAll('.clickable').forEach(el => el.classList.remove('clickable'));
+  pinBox.prepend(pin);
+  while (pinBox.children.length > 3) pinBox.lastElementChild.remove();
+  setTimeout(() => { pin.classList.add('pin-out'); setTimeout(() => pin.remove(), 400); }, left);
 }
 function isAtBottom() { return messages.scrollHeight - messages.scrollTop - messages.clientHeight <= 28; }
 function showJump() { if (!jumpButton) return; jumpButton.hidden = false; jumpButton.textContent = `↓ ${unseenCount > 99 ? '99+' : unseenCount} ${t(unseenCount === 1 ? 'mensaje nuevo' : 'mensajes nuevos')}`; }

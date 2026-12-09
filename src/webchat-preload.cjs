@@ -16,13 +16,30 @@ webFrame.executeJavaScript(`(() => {
   if (window.__mcbHooked) return; window.__mcbHooked = true;
   const Native = window.WebSocket; const kick = ${JSON.stringify(isKick)};
   const post = m => { try { window.postMessage(Object.assign({ __mcb: 1 }, m), location.origin); } catch (_) {} };
+  // Kick: los follows llegan por el canal 'channel.{id}', no por el del chat. Se pide esa suscripción copiando la que hace la página.
+  const slug = kick ? location.pathname.split('/')[2] || '' : '';   // /popout/{slug}/chat
+  let channelId = null;
+  const getChannelId = () => (channelId ? Promise.resolve(channelId) : fetch('/api/v2/channels/' + slug, { credentials: 'include' }).then(r => (r.ok ? r.json() : null)).then(j => (channelId = (j && j.id) || null)));
+  function subscribeChannel(ws, nativeSend, data) {
+    const template = String(data).split(String.fromCharCode(10)).find(l => l.indexOf('chatrooms.') >= 0 && l.indexOf('subscribe') >= 0);
+    if (!slug || !template) return;
+    getChannelId().then(id => {
+      if (!id || ws.readyState !== 1) return;
+      const cmd = template.replace(/chatrooms[.][^"]*/, 'channel.' + id).replace(/"id": *[0-9]+/, '"id":' + (900000 + Math.floor(Math.random() * 90000)));
+      if (cmd !== template) nativeSend(cmd);
+    }).catch(() => {});
+  }
   function Hooked(url, protocols) {
     const ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
     const watched = kick ? /realtime\\.[^/]*kick\\.com/.test(String(url)) : true;
     if (!watched) return ws;
     if (kick) {
       const nativeSend = ws.send.bind(ws);
-      ws.send = data => { if (typeof data === 'string' && data.indexOf('chatrooms.') >= 0) post({ t: 'sub' }); return nativeSend(data); };
+      let channelSub = false;
+      ws.send = data => {
+        if (typeof data === 'string' && data.indexOf('chatrooms.') >= 0) { post({ t: 'sub' }); if (!channelSub && data.indexOf('subscribe') >= 0) { channelSub = true; subscribeChannel(ws, nativeSend, data); } }
+        return nativeSend(data);
+      };
     }
     ws.addEventListener('message', e => {
       post({ t: 'ws' });
@@ -68,12 +85,14 @@ function readTiktokNode(node) {
   } else text = (node.innerText || '').replace(/\s+/g, ' ').trim();
   return { type, user, text };
 }
+// Aviso de TikTok "X ha seguido al anfitrión" en los idiomas de la app.
+const FOLLOW_RE = /\s*(followed the (host|LIVE creator)|ha seguido al? (anfitri[oó]n|creador)|sigui[oó] al? (anfitri[oó]n|creador)|a suivi l['’]h[oô]te|(ha )?(iniziato a )?segui(to)? l['’]host|folgt (jetzt )?dem Host).*$/i;
 function scanTiktok() {
   const container = document.querySelector('[data-e2e="live-chat-container"]');
   if (!container) { tiktok.container = null; return; }
   if (container !== tiktok.container) { tiktok.container = container; tiktok.seededUntil = Date.now() + 2500; }
   const seeding = Date.now() < tiktok.seededUntil;   // el historial que pinta la página al abrir no se repite
-  const nodes = container.querySelectorAll('[data-e2e="chat-message"], [data-e2e*="gift"]');
+  const nodes = container.querySelectorAll('[data-e2e="chat-message"], [data-e2e*="gift"], [data-e2e*="social"]');
   for (const node of nodes) {
     if (node.parentElement?.closest('[data-e2e="chat-message"], [data-e2e*="gift"]')) continue;
     const m = readTiktokNode(node);
@@ -85,7 +104,10 @@ function scanTiktok() {
     if (prev && prev.text && prev.user === m.user && (m.text.startsWith(prev.text) || prev.text.startsWith(m.text))) continue;
     if (seeding || !m.text) continue;
     tiktok.msgAt = Date.now();
-    send({ kind: 'tiktok-msg', type: /gift/i.test(m.type) ? 'gift' : 'chat', user: m.user.slice(0, 80), text: m.text.slice(0, 600) });
+    const follow = FOLLOW_RE.test(m.text);
+    if (/social/i.test(m.type) && !follow) continue;   // unirse, compartir…: no se muestran
+    const user = m.user || (follow ? m.text.replace(FOLLOW_RE, '').trim() : '');
+    send({ kind: 'tiktok-msg', type: follow ? 'follow' : /gift/i.test(m.type) ? 'gift' : 'chat', user: user.slice(0, 80), text: m.text.slice(0, 600) });
   }
 }
 if (isTiktok) {

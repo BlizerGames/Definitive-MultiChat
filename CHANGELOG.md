@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## v3.3 — Seguidores y mensaje destacado fijado
+- **Aviso de nuevo seguidor** en Kick y TikTok, con el nombre de la persona, como los de subs y donaciones. (Twitch solo lo permite conectando la cuenta.)
+- **Mensaje destacado con puntos del canal (Twitch):** se fija arriba del chat (y en OBS) durante 1 minuto y luego desaparece.
+
 ## v3.2 — Chat para OBS y siempre encima
 - **Chat para OBS:** fuente de navegador en `http://127.0.0.1:4848/chat` (Ajustes → OBS) con ajustes propios, separados del chat principal: transparencia y color del fondo, ancho y alto, tamaño de letra, separación, tipo de letra, posición abajo/arriba, sombra, animación, líneas, insignias, ocultar mensajes tras X segundos, ocultar comandos (!) y mostrar u ocultar eventos. Los cambios se ven en OBS al momento.
 - **Siempre encima opcional:** nueva casilla en Ajustes → General → Modo juego y atajo global **Ctrl+Alt+Shift+T**.

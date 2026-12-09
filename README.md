@@ -28,6 +28,8 @@ The header indicator shows **ONLINE** when any connected platform has a live str
 
 **OBS:** Settings → **OBS** gives you a browser source address (`http://127.0.0.1:4848/chat`) with its own look settings (transparency, size, font, spacing, badges, fade-out, hide bot commands…), separate from the chat window.
 
+**Events:** follower alerts on Kick and TikTok; Twitch highlighted messages (channel points) stay pinned at the top for 1 minute.
+
 **Shortcuts:** **Ctrl+Shift+I** click-through · **Ctrl+Alt+Shift+T** always on top (on/off).
 
 Other features: game mode, position lock, Twitch and 7TV emotes, configurable badges (Settings → General → Badges) and a Twitch user card when you click a name.

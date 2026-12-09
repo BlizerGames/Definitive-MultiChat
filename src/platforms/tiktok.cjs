@@ -19,6 +19,7 @@ function tiktokPayloadToMessage(p) {
   const text = String(p?.text || '').trim().slice(0, 600);
   if (!text) return null;
   if (p.type === 'gift') return { platform: 'tiktok', user: user || 'TikTok', color: '', text: /^🎁/.test(text) ? text : `🎁 ${text}`, event: true, eventType: 'gift', timestamp: Date.now() };
+  if (p.type === 'follow') return { platform: 'tiktok', user: user || 'TikTok', color: '', text: tr('❤️ ha empezado a seguir el canal'), event: true, eventType: 'follow', timestamp: Date.now() };
   return { platform: 'tiktok', user: user || 'TikTok', color: '', text, timestamp: Date.now() };
 }
 

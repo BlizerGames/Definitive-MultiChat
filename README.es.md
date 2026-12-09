@@ -28,6 +28,8 @@ El indicador de la cabecera pone **ONLINE** cuando alguna plataforma conectada t
 
 **OBS:** Ajustes → **OBS** te da una dirección para fuente de navegador (`http://127.0.0.1:4848/chat`) con su propia apariencia (transparencia, tamaño, letra, separación, insignias, ocultar mensajes tras X segundos, ocultar comandos de bots…), independiente de la ventana del chat.
 
+**Eventos:** avisos de nuevo seguidor en Kick y TikTok; el mensaje destacado de Twitch (puntos del canal) se queda fijado arriba 1 minuto.
+
 **Atajos:** **Ctrl+Shift+I** ignorar clics · **Ctrl+Alt+Shift+T** siempre encima (activar/desactivar).
 
 Otras funciones: modo juego, bloqueo de posición, emotes de Twitch y 7TV, insignias configurables (Ajustes → General → Insignias) y tarjeta de usuario de Twitch al pulsar un nombre.

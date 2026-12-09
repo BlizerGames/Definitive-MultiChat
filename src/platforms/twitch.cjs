@@ -42,7 +42,7 @@ function parsePrivmsg(line) {
     userId: tags['user-id'] || '', roomId: tags['room-id'] || '', sourceRoomId: tags['source-room-id'] || '', sourceId: tags['source-id'] || '', badges: parseBadges(tags['source-badges'] || tags.badges) };
   // Sin API no se puede saber el nombre de la recompensa, pero IRC marca los canjes con texto.
   if (tags['custom-reward-id']) { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = tr('Puntos del canal'); msg.userInput = text; }
-  else if (tags['msg-id'] === 'highlighted-message') { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = tr('Mensaje destacado'); msg.userInput = text; }
+  else if (tags['msg-id'] === 'highlighted-message') { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = tr('Mensaje destacado'); msg.userInput = text; msg.highlighted = true; }
   return msg;
 }
 

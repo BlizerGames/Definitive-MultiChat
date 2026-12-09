@@ -69,6 +69,11 @@ function kickEventToMessage(event, data) {
     const list = Array.isArray(d.gifted_usernames) ? d.gifted_usernames : [];
         return { ...base, user: d.gifter_username || tr('Alguien anónimo'), text: list.length === 1 ? tr('🎁 ha regalado {n} a {to}', { n: plural(1, 'suscripción', 'suscripciones'), to: list[0] }) : tr('🎁 ha regalado {n} a la comunidad', { n: list.length ? plural(list.length, 'suscripción', 'suscripciones') : tr('suscripciones') }), event: true, eventType: 'subgift', timestamp: Date.now() };
   }
+  if (name === 'FollowersUpdated') {
+    // Kick también avisa cuando alguien deja de seguir (followed: false); solo se muestran los follows nuevos.
+    if (d.followed === false || !d.username) return null;
+    return { ...base, user: d.username, text: tr('❤️ ha empezado a seguir el canal'), event: true, eventType: 'follow', timestamp: Date.now() };
+  }
   if (name === 'StreamHostEvent') {
     return { ...base, user: d.host_username || tr('Alguien'), text: tr('ha llegado de raid con {n} espectadores', { n: d.number_viewers || tr('varios') }), event: true, eventType: 'raid', timestamp: Date.now() };
   }
@@ -88,7 +93,7 @@ function parseKickFrame(raw) {
     if (!line.trim()) continue;
     let obj; try { obj = JSON.parse(line); } catch (_) { continue; }
     const pub = obj?.push?.pub?.data;
-    if (!pub || !String(obj.push.channel || '').startsWith('chatrooms.')) continue;
+    if (!pub || !/^(chatrooms|channel)[.]/.test(String(obj.push.channel || ''))) continue;
     let data = pub.data;
     if (typeof data === 'string') { try { data = JSON.parse(data); } catch (_) { continue; } }
     const msg = kickEventToMessage(pub.event, data);
