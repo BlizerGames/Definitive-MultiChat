@@ -1,7 +1,7 @@
 <p align="center"><img src="build/icon.png" width="128" alt="Definitive MultiChat"></p>
 <h1 align="center">Definitive MultiChat</h1>
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
-<p align="center"><b>Twitch, YouTube, Kick and TikTok</b> chat in a single floating window for Windows.<br>No API keys, no developer accounts, no quotas: type your channel and press Connect.</p>
+<p align="center"><b>Twitch, YouTube, Kick, TikTok, Instagram and X</b> chat in a single floating window for Windows.<br>No API keys, no developer accounts, no quotas: type your channel and press Connect.</p>
 
 <p align="center"><a href="https://github.com/BlizerGames/Definitive-MultiChat/releases/latest"><b>⬇ Download the latest version for Windows</b></a></p>
 
@@ -22,7 +22,9 @@ If you had *MultiChat Blizer*, the installer replaces it and keeps your settings
 3. **YouTube:** `@yourchannel` (it waits until you go live) or the live URL / video ID.
 4. **Kick:** `yourchannel` or `kick.com/yourchannel`.
 5. **TikTok:** your `@username` (it waits until you start a LIVE).
-6. Connections are remembered and reconnect automatically when the app opens.
+6. **Instagram:** the `@username` of the account going live. The first time, the official Instagram site opens so you can log in with **another account** (Instagram doesn’t let you watch your own live with the same account).
+7. **X (Twitter):** your `@username` or the stream URL (`x.com/i/broadcasts/…`). Logging in is optional.
+8. Connections are remembered and reconnect automatically when the app opens.
 
 The header indicator shows **ONLINE** when any connected platform has a live stream and **OFFLINE** when none does.
 
@@ -32,7 +34,7 @@ The header indicator shows **ONLINE** when any connected platform has a live str
 
 **Shortcuts:** **Ctrl+Shift+I** click-through · **Ctrl+Alt+Shift+T** always on top (on/off).
 
-Other features: game mode, position lock, Twitch and 7TV emotes, configurable badges (Settings → General → Badges) and a Twitch user card when you click a name.
+Other features: minimize and full-screen buttons, update prompt when the app opens (update now or later), game mode, position lock, Twitch and 7TV emotes, configurable badges (Settings → General → Badges) and a Twitch user card when you click a name.
 
 ## What you get
 | | Twitch | YouTube | Kick | TikTok |
@@ -43,10 +45,12 @@ Other features: game mode, position lock, Twitch and 7TV emotes, configurable ba
 | Bits / Super Chat / gifts | ✔ bits | ✔ Super Chat and Super Stickers | ✔ Kicks | Gifts, if the website shows them in chat |
 | Channel point redemptions | Only those with a message | — | — | — |
 
+Instagram and X: live chat messages.
+
 **Limitation without an API (Twitch):** redemptions without text don't appear, because Twitch only sends them to authorized apps.
 
 ## Notes
-- **YouTube, Kick and TikTok support is unofficial:** the app reads the same public chat your browser sees. If they change their website, it may stop working until the next update (which arrives automatically).
+- **YouTube, Kick, TikTok, Instagram and X support is unofficial:** the app reads the same public chat your browser sees. If they change their website, it may stop working until the next update (which arrives automatically).
 - **7TV** and **IVR** are public APIs that need no key. If they don't respond, chat keeps working without those extras.
 
 Full changelog (Spanish): [CHANGELOG.md](CHANGELOG.md).
@@ -59,8 +63,8 @@ Requires Windows 10/11 and [Node.js LTS](https://nodejs.org/).
 | Folder / file | Contents |
 |---|---|
 | `src/main.cjs` | Main process: windows, settings, connections, ONLINE/OFFLINE and updates |
-| `src/preload.cjs`, `src/webchat-preload.cjs`, `src/hidden-page.cjs` | Secure bridge to the UI and reading of hidden pages (Kick, TikTok) |
-| `src/platforms/` | Twitch, YouTube, Kick and TikTok readers |
+| `src/preload.cjs`, `src/webchat-preload.cjs`, `src/hidden-page.cjs` | Secure bridge to the UI and reading of hidden pages (Kick, TikTok, Instagram, X) |
+| `src/platforms/` | Twitch, YouTube, Kick, TikTok, Instagram and X readers |
 | `src/ui/` | Chat and Settings UI (`i18n.js` translates each window) |
 | `src/i18n.cjs`, `src/locales.cjs` | Languages: the Spanish text is the key and `locales.cjs` holds the English, French, Italian and German translations |
 | `build/` | App icon (SVG, PNG and ICO) |

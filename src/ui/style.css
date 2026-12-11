@@ -52,3 +52,9 @@ img.badge{width:auto;max-width:30px;object-fit:contain}
 
 .bottom-note{display:flex;flex-wrap:wrap;gap:3px 12px}#topmost-note.flash{color:#c9aaff;font-weight:700}
 .pinned-box{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;padding:6px 10px 0}.pinned-box:empty{display:none}.pinned-msg{position:relative;margin:0;border:1px solid #ffd36a8c;border-radius:7px;padding:7px 8px 8px 26px;background:linear-gradient(90deg,rgba(255,196,64,.20),rgba(145,71,255,.14));box-shadow:0 4px 14px #0005;animation:pin-in .35s ease;transition:opacity .4s ease,transform .4s ease}.pinned-msg::before{content:"📌";position:absolute;left:7px;top:7px;font-size:12px}.pinned-msg .redemption-label{color:#ffe2a0;opacity:.95}.pinned-msg.pin-out{opacity:0;transform:translateY(-6px)}@keyframes pin-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+/* Instagram y X */
+.instagram{background:linear-gradient(45deg,#feda75,#d62976 55%,#4f5bd5);margin-left:9px}.xlive{background:#e7e9ea;margin-left:9px;box-shadow:0 0 0 1px #000}
+.platform-instagram{background:linear-gradient(45deg,#feda75,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5);color:#fff}.platform-x{background:#000;color:#fff;border:1px solid #ffffff40}
+
+.status{flex-wrap:wrap;row-gap:3px}

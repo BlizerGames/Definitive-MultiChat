@@ -1,8 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron');
-const allowedEvents = ['settings-changed','settings-initial','position-lock-changed','click-through-changed','chat-message','seven-tv-emotes','twitch-badges','source-avatar','platform-status','connection-config-saved','update-status','live-state','overlay-status','topmost-changed'];
+const allowedEvents = ['settings-changed','settings-initial','position-lock-changed','click-through-changed','chat-message','seven-tv-emotes','twitch-badges','source-avatar','platform-status','connection-config-saved','update-status','live-state','overlay-status','topmost-changed','maximized-changed'];
 contextBridge.exposeInMainWorld('blizer', {
   openSettings: () => ipcRenderer.send('open-settings'),
   closeChat: () => ipcRenderer.send('close-chat'),
+  minimizeChat: () => ipcRenderer.send('minimize-chat'),
+  toggleMaximizeChat: () => ipcRenderer.send('toggle-maximize-chat'),
   openExternalUrl: (url) => ipcRenderer.send('open-external-url', url),
   openTwitchCard: (info) => ipcRenderer.send('open-twitch-card', info),
   getTwitchUserCard: (info) => ipcRenderer.invoke('twitch-user-card', info),
@@ -13,6 +15,8 @@ contextBridge.exposeInMainWorld('blizer', {
   saveConnectionConfig: (value) => ipcRenderer.send('save-connection-config', value),
   connectPlatform: (platform) => ipcRenderer.send('connect-platform', platform),
   disconnectPlatform: (platform) => ipcRenderer.send('disconnect-platform', platform),
+  loginPlatform: (platform) => ipcRenderer.send('login-platform', platform),
+  logoutPlatform: (platform) => ipcRenderer.send('logout-platform', platform),
   openDebugLog: () => ipcRenderer.send('open-debug-log'),
   installUpdate: () => ipcRenderer.send('install-update'),
   i18n: () => ipcRenderer.sendSync('i18n'),

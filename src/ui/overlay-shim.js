@@ -11,7 +11,7 @@
     onGlobalClickThrough: cb => setTimeout(() => cb(true), 0), // siempre sigue al último mensaje
     getTwitchUserCard: async () => ({ ok: false }), getConnectionConfig: async () => ({})
   };
-  for (const k of ['openSettings', 'closeChat', 'openExternalUrl', 'openTwitchCard', 'setPositionLock', 'setIgnoreMouse', 'applySettings', 'startWindowOperation', 'updateWindowOperation', 'endWindowOperation']) window.blizer[k] = noop;
+  for (const k of ['openSettings', 'closeChat', 'minimizeChat', 'toggleMaximizeChat', 'openExternalUrl', 'openTwitchCard', 'setPositionLock', 'setIgnoreMouse', 'applySettings', 'startWindowOperation', 'updateWindowOperation', 'endWindowOperation']) window.blizer[k] = noop;
   window.overlay = { settings: init.settings || {}, filterMessage: fn => filters.push(fn) };
   const dispatch = (channel, value) => {
     if (channel === 'chat-message' && filters.some(f => !f(value))) return;

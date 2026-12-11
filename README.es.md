@@ -1,7 +1,7 @@
 <p align="center"><img src="build/icon.png" width="128" alt="Definitive MultiChat"></p>
 <h1 align="center">Definitive MultiChat</h1>
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
-<p align="center">Chat de <b>Twitch, YouTube, Kick y TikTok</b> en una sola ventana flotante para Windows.<br>Sin claves API, sin cuentas de desarrollador y sin cuotas: escribe tu canal y pulsa Conectar.</p>
+<p align="center">Chat de <b>Twitch, YouTube, Kick, TikTok, Instagram y X</b> en una sola ventana flotante para Windows.<br>Sin claves API, sin cuentas de desarrollador y sin cuotas: escribe tu canal y pulsa Conectar.</p>
 
 <p align="center"><a href="https://github.com/BlizerGames/Definitive-MultiChat/releases/latest"><b>⬇ Descargar la última versión para Windows</b></a></p>
 
@@ -20,7 +20,9 @@ Si tenías *MultiChat Blizer*, el instalador lo sustituye y conserva tus ajustes
 3. **YouTube:** `@tucanal` (espera sola a que empieces directo) o la URL / ID del directo.
 4. **Kick:** `tucanal` o `kick.com/tucanal`.
 5. **TikTok:** tu `@usuario` (espera sola a que empieces un LIVE).
-6. La conexión se recuerda y se reconecta sola al abrir la app.
+6. **Instagram:** el `@usuario` de la cuenta que hace el directo. La primera vez se abre la web oficial de Instagram para iniciar sesión con **otra cuenta** (Instagram no deja ver tu propio directo con la misma cuenta).
+7. **X (Twitter):** tu `@usuario` o la URL del directo (`x.com/i/broadcasts/…`). Iniciar sesión es opcional.
+8. La conexión se recuerda y se reconecta sola al abrir la app.
 
 Idiomas: español, inglés, francés, italiano y alemán. Se usa el idioma de Windows; se puede cambiar en Ajustes → General → Idioma.
 
@@ -32,7 +34,7 @@ El indicador de la cabecera pone **ONLINE** cuando alguna plataforma conectada t
 
 **Atajos:** **Ctrl+Shift+I** ignorar clics · **Ctrl+Alt+Shift+T** siempre encima (activar/desactivar).
 
-Otras funciones: modo juego, bloqueo de posición, emotes de Twitch y 7TV, insignias configurables (Ajustes → General → Insignias) y tarjeta de usuario de Twitch al pulsar un nombre.
+Otras funciones: botones de minimizar y agrandar a toda la pantalla, aviso de actualización al abrir la app (actualizar ahora o más tarde), modo juego, bloqueo de posición, emotes de Twitch y 7TV, insignias configurables (Ajustes → General → Insignias) y tarjeta de usuario de Twitch al pulsar un nombre.
 
 ## Qué se recibe
 | | Twitch | YouTube | Kick | TikTok |
@@ -43,10 +45,12 @@ Otras funciones: modo juego, bloqueo de posición, emotes de Twitch y 7TV, insig
 | Bits / Super Chat / regalos | ✔ bits | ✔ Super Chat y Super Stickers | ✔ Kicks | Regalos, si la web los muestra en el chat |
 | Canjes de puntos | Solo los que incluyen mensaje | — | — | — |
 
+Instagram y X: se leen los mensajes del chat del directo.
+
 **Limitación sin API (Twitch):** los canjes de puntos sin texto no aparecen, porque Twitch solo los envía a aplicaciones autorizadas.
 
 ## Avisos
-- **YouTube, Kick y TikTok son funciones no oficiales:** se lee el mismo chat público que ve el navegador. Si cambian su web, pueden dejar de funcionar hasta la siguiente actualización (que llega sola).
+- **YouTube, Kick, TikTok, Instagram y X son funciones no oficiales:** se lee el mismo chat público que ve el navegador. Si cambian su web, pueden dejar de funcionar hasta la siguiente actualización (que llega sola).
 - **7TV** e **IVR** son APIs públicas sin clave. Si no responden, el chat sigue funcionando sin esos extras.
 
 Historial completo de cambios: [CHANGELOG.md](CHANGELOG.md).

@@ -1,4 +1,4 @@
-// Preload de las páginas ocultas de Kick y TikTok.
+// Preload de las páginas ocultas de Kick, TikTok, Instagram y X.
 // La app abre la página pública del chat como lo haría un espectador sin sesión y aquí se leen los mensajes:
 //  - Kick: se escuchan los mensajes que la propia página recibe por su WebSocket (la página renueva sola su token).
 //  - TikTok: se leen los mensajes que la página pinta en el chat (el WebSocket de TikTok va cifrado en binario).
@@ -10,11 +10,13 @@ const send = payload => { try { ipcRenderer.send('webchat', payload); } catch (_
 const host = location.hostname;
 const isKick = /(^|\.)kick\.com$/.test(host);
 const isTiktok = /(^|\.)tiktok\.com$/.test(host);
+const isInstagram = /(^|\.)instagram\.com$/.test(host);
+const isX = /(^|\.)(x|twitter)\.com$/.test(host);
 
 // --- Mundo de la página: envolver WebSocket para saber si la conexión sigue viva (y, en Kick, leer el chat). ---
 webFrame.executeJavaScript(`(() => {
   if (window.__mcbHooked) return; window.__mcbHooked = true;
-  const Native = window.WebSocket; const kick = ${JSON.stringify(isKick)};
+  const Native = window.WebSocket; const kick = ${JSON.stringify(isKick)}; const xlive = ${JSON.stringify(isX)};
   const post = m => { try { window.postMessage(Object.assign({ __mcb: 1 }, m), location.origin); } catch (_) {} };
   // Kick: los follows llegan por el canal 'channel.{id}', no por el del chat. Se pide esa suscripción copiando la que hace la página.
   const slug = kick ? location.pathname.split('/')[2] || '' : '';   // /popout/{slug}/chat
@@ -31,7 +33,8 @@ webFrame.executeJavaScript(`(() => {
   }
   function Hooked(url, protocols) {
     const ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
-    const watched = kick ? /realtime\\.[^/]*kick\\.com/.test(String(url)) : true;
+    const watched = kick ? /realtime\\.[^/]*kick\\.com/.test(String(url)) : xlive ? /pscp[.]tv|periscope|chatman/i.test(String(url)) : true;
+    if (xlive) ws.addEventListener('open', () => post({ t: 'sub' }));
     if (!watched) return ws;
     if (kick) {
       const nativeSend = ws.send.bind(ws);
@@ -44,6 +47,7 @@ webFrame.executeJavaScript(`(() => {
     ws.addEventListener('message', e => {
       post({ t: 'ws' });
       if (kick && typeof e.data === 'string' && e.data.indexOf('"push"') >= 0) post({ t: 'frame', data: e.data });
+      if (xlive && typeof e.data === 'string' && e.data.indexOf('"kind"') >= 0) post({ t: 'xframe', data: e.data });
     });
     return ws;
   }
@@ -59,6 +63,7 @@ window.addEventListener('message', event => {
   if (d.t === 'ws') wsAt = Date.now();
   else if (d.t === 'sub') subscribed = true;
   else if (d.t === 'frame' && typeof d.data === 'string' && d.data.length < 200000) { wsAt = Date.now(); subscribed = true; send({ kind: 'kick-frame', data: d.data }); }
+  else if (d.t === 'xframe' && typeof d.data === 'string' && d.data.length < 200000) { wsAt = Date.now(); subscribed = true; send({ kind: 'x-frame', data: d.data }); }
 });
 
 // --- TikTok: leer el chat pintado en la página ---
@@ -117,6 +122,49 @@ if (isTiktok) {
   if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
 }
 
+// --- Instagram: leer los comentarios que pinta el directo ---
+// Instagram no marca sus elementos con nombres estables, así que se reconoce un comentario por su forma:
+// un bloque nuevo cuyo texto es "usuario" en una línea y el comentario debajo.
+const insta = { seededUntil: 0, seen: new WeakSet(), recent: new Map(), msgAt: 0 };
+const IG_NOISE = /^(se ha unido|joined|a rejoint|si è unito|ist beigetreten|ha empezado a seguir|started following)/i;
+const loginPage = () => (isInstagram && /^\/accounts\/login/.test(location.pathname)) || (isX && /^\/(i\/flow\/login|login)/.test(location.pathname));
+const instaLive = () => isInstagram && /\/live\/?$/.test(location.pathname) && Boolean(document.querySelector('textarea, [contenteditable="true"]'));
+function readInstaNode(node) {
+  if (!(node instanceof HTMLElement) || insta.seen.has(node) || node.closest('header, nav, [role="dialog"] header')) return;
+  const lines = (node.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (lines.length < 2 || lines.length > 12 || !/^[A-Za-z0-9._]{1,30}$/.test(lines[0])) return;
+  const text = lines.slice(1).join(' ').replace(/\s+/g, ' ').trim();
+  if (!text || text.length > 600 || IG_NOISE.test(text)) return;
+  insta.seen.add(node);
+  node.querySelectorAll('*').forEach(el => insta.seen.add(el));
+  const key = lines[0] + '\u0000' + text, t = Date.now();
+  if (t - (insta.recent.get(key) || 0) < 4000) return;   // la misma fila repintada
+  insta.recent.set(key, t); if (insta.recent.size > 300) insta.recent.clear();
+  if (t < insta.seededUntil) return;
+  insta.msgAt = t;
+  send({ kind: 'ig-msg', user: lines[0].slice(0, 80), text: text.slice(0, 600) });
+}
+if (isInstagram) {
+  let wasLive = false;
+  const start = () => new MutationObserver(records => {
+    const live = instaLive();
+    if (live && !wasLive) insta.seededUntil = Date.now() + 2500;   // los comentarios que ya había al abrir no se repiten
+    wasLive = live;
+    if (!live) return;
+    for (const r of records) r.addedNodes.forEach(n => { try { readInstaNode(n); } catch (_) {} });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+}
+
+// --- X: desde el perfil, saltar al directo en curso ---
+if (isX) setInterval(() => {
+  if (/^\/i\/broadcasts\//.test(location.pathname)) return;
+  const a = document.querySelector('a[href*="/i/broadcasts/"]');
+  if (a && a.href) location.href = a.href;
+}, 4000);
+
+if (isInstagram || isX) setInterval(() => { if (loginPage()) send({ kind: 'need-login' }); }, 5000);
+
 if (isKick) {
   const slug = (location.pathname.match(/^\/popout\/([^/]+)/) || [])[1];
   const checkLive = () => fetch(`/api/v2/channels/${slug}/livestream`, { credentials: 'include' }).then(r => (r.ok ? r.json() : null)).then(j => { if (j) send({ kind: 'kick-live', live: Boolean(j.data) }); }).catch(() => {});
@@ -124,5 +172,5 @@ if (isKick) {
 }
 setInterval(() => {
   const ended = isTiktok && /LIVE (ha terminado|has ended)|El LIVE ha finalizado|LIVE ended/i.test(document.body?.innerText?.slice(0, 20000) || '');
-  send({ kind: 'beat', wsAt, subscribed, hasChat: isTiktok ? Boolean(document.querySelector('[data-e2e="live-chat-container"]')) && !ended : subscribed, ended, msgAt: tiktok.msgAt });
+  send({ kind: 'beat', wsAt, subscribed, hasChat: isTiktok ? Boolean(document.querySelector('[data-e2e="live-chat-container"]')) && !ended : isInstagram ? instaLive() : subscribed, ended, msgAt: tiktok.msgAt || insta.msgAt });
 }, 10000);

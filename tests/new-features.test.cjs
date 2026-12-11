@@ -125,5 +125,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const hl = tw.parsePrivmsg('@msg-id=highlighted-message;display-name=Ana;tmi-sent-ts=1 :ana!ana@ana.tmi.twitch.tv PRIVMSG #canal :mírame');
   assert.equal(hl.highlighted, true); assert.equal(hl.userInput, 'mírame'); ok('Twitch: mensaje destacado marcado para fijar');
 
+  const ig = require('../src/platforms/instagram.cjs');
+  assert.equal(ig.parseInstagramUser('https://www.instagram.com/Pepe.G_1/live/'), 'pepe.g_1');
+  assert.equal(ig.parseInstagramUser('@ana'), 'ana'); assert.equal(ig.parseInstagramUser('accounts'), null);
+  assert.equal(ig.instagramAdapter.url({ user: 'ana' }), 'https://www.instagram.com/ana/live/');
+  assert.equal(ig.instagramPayloadToMessage({ user: 'ana', text: 'hola' }).platform, 'instagram');
+  assert.equal(ig.instagramPayloadToMessage({ user: 'ana', text: ' ' }), null); ok('Instagram: usuario, URL y comentarios');
+  const xx = require('../src/platforms/x.cjs');
+  assert.equal(xx.parseXSource('https://x.com/i/broadcasts/1YqKDqWqdPLxV').broadcast, '1YqKDqWqdPLxV');
+  assert.equal(xx.parseXSource('https://twitter.com/Pepe_G').user, 'Pepe_G'); assert.equal(xx.parseXSource('x.com/home'), null);
+  const xframe = JSON.stringify({ kind: 1, payload: JSON.stringify({ body: JSON.stringify({ body: 'hola X', type: 1, username: 'pepe', displayName: 'Pepe', uuid: 'u1' }), sender: { username: 'pepe' } }) });
+  const heart = JSON.stringify({ kind: 1, payload: JSON.stringify({ body: JSON.stringify({ type: 2 }) }) });
+  const xm = xx.parseXFrame(xframe + '\n' + heart + '\n' + JSON.stringify({ kind: 2, payload: '{}' }));
+  assert.equal(xm.length, 1); assert.equal(xm[0].user, 'Pepe'); assert.equal(xm[0].text, 'hola X'); assert.equal(xm[0].id, 'x:u1'); ok('X: enlace del directo, @usuario y mensajes del chat');
+
   console.log(`\n${n} pruebas OK`); process.exit(0);
 })().catch(e => { console.error('\n✘ FALLO:', e.message, '\n', e.stack.split('\n').slice(1, 4).join('\n')); process.exit(1); });

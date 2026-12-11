@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## v3.4 — Instagram, X, ventana y actualizaciones
+- **Instagram LIVE:** lee los comentarios del directo. La primera vez se abre la web oficial de Instagram para iniciar sesión (con una cuenta distinta a la que emite; la app avisa si es la misma) y después se lee en segundo plano sin vídeo ni imágenes.
+- **X (Twitter):** lee el chat de los directos, con `@usuario` o la URL del directo. Inicio de sesión opcional.
+- **Botones de minimizar y agrandar** a toda la pantalla en la barra del chat (y restaurar).
+- **Aviso de actualización:** al abrir la app, si hay versión nueva, pregunta «Actualizar ahora» o «Más tarde». Ya no se descarga ni se instala nada sin permiso.
+
 ## v3.3 — Seguidores y mensaje destacado fijado
 - **Aviso de nuevo seguidor** en Kick y TikTok, con el nombre de la persona, como los de subs y donaciones. (Twitch solo lo permite conectando la cuenta.)
 - **Mensaje destacado con puntos del canal (Twitch):** se fija arriba del chat (y en OBS) durante 1 minuto y luego desaparece.

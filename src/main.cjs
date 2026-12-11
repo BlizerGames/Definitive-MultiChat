@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, powerMonitor, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createTwitchReader } = require('./platforms/twitch.cjs');
@@ -6,7 +6,9 @@ const { createYoutubeReader } = require('./platforms/youtube.cjs');
 const { createWebPageReader } = require('./platforms/webpage-reader.cjs');
 const { kickAdapter } = require('./platforms/kick.cjs');
 const { tiktokAdapter } = require('./platforms/tiktok.cjs');
-const { openHiddenPage } = require('./hidden-page.cjs');
+const { instagramAdapter } = require('./platforms/instagram.cjs');
+const { xAdapter } = require('./platforms/x.cjs');
+const { openHiddenPage, openLoginWindow, isLoggedIn, logout, instagramSameAccount } = require('./hidden-page.cjs');
 const i18n = require('./i18n.cjs');
 const { createOverlayServer } = require('./overlay-server.cjs');
 
@@ -69,10 +71,13 @@ const PLATFORMS = {
   twitch: { field: 'twitchChannels', enabled: 'twitchEnabled' },
   youtube: { field: 'youtubeSource', enabled: 'youtubeEnabled' },
   kick: { field: 'kickChannel', enabled: 'kickEnabled' },
-  tiktok: { field: 'tiktokUser', enabled: 'tiktokEnabled' }
+  tiktok: { field: 'tiktokUser', enabled: 'tiktokEnabled' },
+  // Instagram solo deja ver directos con la sesión iniciada; en X es opcional (ayuda a encontrar el directo desde el perfil).
+  instagram: { field: 'instagramUser', enabled: 'instagramEnabled', login: 'required' },
+  x: { field: 'xSource', enabled: 'xEnabled', login: 'optional' }
 };
 const FIELDS = Object.values(PLATFORMS).map(p => p.field);
-let connectionConfig = { twitchChannels: '', youtubeSource: '', kickChannel: '', tiktokUser: '', twitchEnabled: false, youtubeEnabled: false, kickEnabled: false, tiktokEnabled: false };
+let connectionConfig = { twitchChannels: '', youtubeSource: '', kickChannel: '', tiktokUser: '', instagramUser: '', xSource: '', twitchEnabled: false, youtubeEnabled: false, kickEnabled: false, tiktokEnabled: false, instagramEnabled: false, xEnabled: false };
 // Último estado de cada plataforma, para que Ajustes y el chat lo muestren aunque se abran después.
 const lastStatus = {};
 
@@ -149,7 +154,7 @@ ipcMain.on('set-language', (_event, value) => {
 
 // ONLINE/OFFLINE: si hay algún directo abierto en las plataformas conectadas.
 // YouTube y TikTok solo conectan al chat de un directo en curso; Twitch se consulta en IVR y Kick lo comprueba su página.
-const live = { twitch: false, youtube: false, kick: false, tiktok: false };
+const live = { twitch: false, youtube: false, kick: false, tiktok: false, instagram: false, x: false };
 const sendLive = () => sendToChat('live-state', { ...live });
 function setLive(platform, value) { value = Boolean(value); if (live[platform] === value) return; live[platform] = value; sendLive(); }
 async function checkTwitchLive() {
@@ -163,7 +168,7 @@ async function checkTwitchLive() {
 }
 setInterval(checkTwitchLive, 90000);
 function platformStatus(platform, status, message = '') {
-  if (platform === 'youtube' || platform === 'tiktok') setLive(platform, status === 'connected');
+  if (['youtube', 'tiktok', 'instagram', 'x'].includes(platform)) setLive(platform, status === 'connected');
   else if (status !== 'connected') setLive(platform, false);
   else if (platform === 'twitch' && lastStatus.twitch?.status !== 'connected') setTimeout(checkTwitchLive, 1500);
   const payload = { platform, status, message };
@@ -200,7 +205,12 @@ function createChatWindow() {
   // Si el proceso de la ventana del chat se cae, se recarga en lugar de quedarse en blanco/congelado.
   chatWin.webContents.on('render-process-gone', () => { setTimeout(() => { if (chatWin && !chatWin.isDestroyed()) chatWin.reload(); }, 1000); });
   chatWin.webContents.on('did-finish-load', () => { sendToChat('settings-changed', currentSettings); sendToChat('position-lock-changed', locked); replayStatuses(sendToChat); sendLive(); });
-  const scheduleWindowSave = () => { if (persistWindowTimer) clearTimeout(persistWindowTimer); persistWindowTimer = setTimeout(() => { if (chatWin && !chatWin.isDestroyed()) { savedWindowBounds = chatWin.getBounds(); saveConfig(); } }, 350); };
+  const scheduleWindowSave = () => {
+    // Si estaba agrandada y se mueve o redimensiona a mano, deja de estarlo (como en Windows).
+    if (restoreBounds && !sameBounds(chatWin.getBounds(), maxArea())) setMaximized(null);
+    if (persistWindowTimer) clearTimeout(persistWindowTimer);
+    persistWindowTimer = setTimeout(() => { if (chatWin && !chatWin.isDestroyed() && !restoreBounds) { savedWindowBounds = chatWin.getBounds(); saveConfig(); } }, 350);
+  };
   chatWin.on('move', scheduleWindowSave); chatWin.on('resize', scheduleWindowSave);
   chatWin.on('closed', () => {
     chatWin = null;
@@ -264,10 +274,46 @@ const readers = {
   tiktok: createWebPageReader({
     adapter: tiktokAdapter, emit: addMessage, status: statusFor('tiktok'), log: debugLog,
     openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-tiktok' })
+  }),
+  instagram: createWebPageReader({
+    adapter: instagramAdapter, emit: addMessage, status: statusFor('instagram'), log: debugLog,
+    openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-instagram', onPayload: p => (p && p.kind === 'need-login' ? sessionExpired('instagram') : opts.onPayload(p)) })
+  }),
+  x: createWebPageReader({
+    adapter: xAdapter, emit: addMessage, status: statusFor('x'), log: debugLog,
+    openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-x', onPayload: p => (p && p.kind === 'need-login' ? sessionExpired('x') : opts.onPayload(p)) })
   })
 };
-function connectPlatform(platform) {
+const LOGIN_NAMES = { instagram: 'Instagram', x: 'X' };
+// La página pide iniciar sesión (sesión caducada o perfil privado): se para el lector para no recargar en bucle.
+function sessionExpired(platform) {
+  readers[platform].disconnect(true);
+  statusFor(platform)('error', i18n.t('{name} pide iniciar sesión. Pulsa «Conectar» para abrir la ventana de inicio de sesión.', { name: LOGIN_NAMES[platform] }));
+}
+// Abre la ventana oficial de inicio de sesión; al terminar se cierra sola y el chat se lee en segundo plano.
+function loginPlatform(platform, then) {
+  statusFor(platform)('connecting', i18n.t('Inicia sesión en {name} en la ventana que se ha abierto…', { name: LOGIN_NAMES[platform] }));
+  openLoginWindow(platform, { icon: APP_ICON, onDone: ok => {
+    if (ok) { debugLog(`${platform}: sesión iniciada`); then?.(); }
+    else statusFor(platform)('error', i18n.t('No se ha iniciado sesión en {name}.', { name: LOGIN_NAMES[platform] }));
+  } });
+}
+
+async function connectPlatform(platform, interactive = true) {
   const p = PLATFORMS[platform]; if (!p) return;
+  if (p.login === 'required' && !(await isLoggedIn(platform))) {
+    if (!instagramAdapter.parseInput(connectionConfig[p.field])) return statusFor(platform)('error', instagramAdapter.inputError);
+    if (interactive) return loginPlatform(platform, () => connectPlatform(platform, false));
+    return statusFor(platform)('error', i18n.t('{name} pide iniciar sesión. Pulsa «Conectar» para abrir la ventana de inicio de sesión.', { name: LOGIN_NAMES[platform] }));
+  }
+  if (platform === 'instagram') {
+    const target = instagramAdapter.parseInput(connectionConfig[p.field]);
+    if (target && await instagramSameAccount(target.user)) {
+      debugLog('instagram: sesión iniciada con la misma cuenta que emite');
+      connectionConfig[p.enabled] = false; saveConfig();
+      return statusFor(platform)('error', i18n.t('Has iniciado sesión con la misma cuenta que hace el directo, y Instagram no deja ver tu propio directo. Pulsa «Cerrar sesión de Instagram» e inicia sesión con otra cuenta (por ejemplo, una secundaria que siga a la tuya).'));
+    }
+  }
   const ok = readers[platform].connect(connectionConfig[p.field]);
   connectionConfig[p.enabled] = ok; saveConfig();
 }
@@ -283,7 +329,9 @@ app.whenReady().then(() => {
   restartOverlay();
   // Reconexión automática: solo si la plataforma estaba conectada al cerrar la app.
   setTimeout(() => {
-    for (const [platform, p] of Object.entries(PLATFORMS)) if (connectionConfig[p.enabled] && connectionConfig[p.field]) readers[platform].connect(connectionConfig[p.field]);
+    for (const [platform, p] of Object.entries(PLATFORMS)) if (connectionConfig[p.enabled] && connectionConfig[p.field]) {
+      if (p.login === 'required') connectPlatform(platform, false); else readers[platform].connect(connectionConfig[p.field]);
+    }
   }, 1200);
   // Al volver de suspensión/hibernación las conexiones suelen estar muertas aunque parezcan abiertas.
   powerMonitor.on('resume', () => {
@@ -322,15 +370,45 @@ function setUpdateState(state) { updateState = state; sendToSettings('update-sta
 function startAutoUpdates() {
   if (!app.isPackaged) return;
   try { ({ autoUpdater } = require('electron-updater')); } catch (e) { debugLog('actualizador no disponible: ' + e.message); return; }
-  autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on('update-available', info => setUpdateState({ state: 'downloading', version: info.version }));
-  autoUpdater.on('update-downloaded', info => setUpdateState({ state: 'ready', version: info.version }));
+  // Nada se descarga ni se instala sin permiso: al encontrar una versión nueva se pregunta (una vez por versión y sesión).
+  autoUpdater.autoDownload = false; autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.on('update-available', info => {
+    if (updateState && updateState.version === info.version) return;
+    setUpdateState({ state: 'available', version: info.version });
+    askToUpdate(info.version);
+  });
+  autoUpdater.on('download-progress', p => { if (updateState) setUpdateState({ ...updateState, state: 'downloading', percent: Math.round(p.percent || 0) }); });
+  autoUpdater.on('update-downloaded', info => {
+    setUpdateState({ state: 'ready', version: info.version });
+    // Ya aceptó actualizar: se instala y la app se vuelve a abrir sola.
+    app.isQuiting = true; autoUpdater.quitAndInstall(false, true);
+  });
   autoUpdater.on('error', e => debugLog('actualizador: ' + (e && e.message ? e.message.split('\n')[0] : 'error')));
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
-  setTimeout(check, 15000);
+  setTimeout(check, 5000);
   setInterval(check, 6 * 60 * 60 * 1000);
 }
-ipcMain.on('install-update', () => { if (autoUpdater && updateState?.state === 'ready') { app.isQuiting = true; autoUpdater.quitAndInstall(); } });
+function downloadUpdate() {
+  if (!autoUpdater || !updateState) return;
+  setUpdateState({ ...updateState, state: 'downloading', percent: 0 });
+  autoUpdater.downloadUpdate().catch(e => { debugLog('actualizador: ' + (e?.message || 'error').split('\n')[0]); setUpdateState({ ...updateState, state: 'available' }); });
+}
+async function askToUpdate(version) {
+  const parent = chatWin && !chatWin.isDestroyed() ? chatWin : undefined;
+  const { response } = await dialog.showMessageBox(parent, {
+    type: 'info', noLink: true, defaultId: 0, cancelId: 1, icon: APP_ICON,
+    title: 'Definitive MultiChat',
+    buttons: [i18n.t('Actualizar ahora'), i18n.t('Más tarde')],
+    message: i18n.t('Hay una nueva versión de Definitive MultiChat'),
+    detail: i18n.t('Versión {v} disponible (tienes la {cur}).', { v: version, cur: app.getVersion() }) + '\n\n' + i18n.t('Si actualizas, la app descarga la versión nueva, se cierra un momento y se vuelve a abrir sola. Si eliges «Más tarde», podrás actualizar cuando quieras desde Ajustes.')
+  });
+  if (response === 0) downloadUpdate(); else debugLog(`actualización ${version} pospuesta por el usuario`);
+}
+ipcMain.on('install-update', () => {
+  if (!autoUpdater || !updateState) return;
+  if (updateState.state === 'available') downloadUpdate();
+  else if (updateState.state === 'ready') { app.isQuiting = true; autoUpdater.quitAndInstall(false, true); }
+});
 // Tarjeta de usuario de Twitch dentro del chat. La tarjeta oficial de Twitch no funciona sin iniciar sesión
 // (falla su comprobación de integridad), así que se usan datos públicos de IVR, sin clave.
 const okLogin = v => /^[a-z0-9_]{1,25}$/.test(v);
@@ -367,6 +445,17 @@ ipcMain.on('open-external-url', (_event, rawUrl) => {
     const url = new URL(String(rawUrl || ''));
     if (url.protocol === 'https:' || url.protocol === 'http:') shell.openExternal(url.toString());
   } catch (_) {}
+});
+// Agrandar a toda la pantalla a mano: en ventanas transparentes sin marco el maximizado nativo de Windows no es fiable.
+let restoreBounds = null;
+const maxArea = () => screen.getDisplayMatching(restoreBounds || chatWin.getBounds()).workArea;
+const sameBounds = (a, b) => ['x', 'y', 'width', 'height'].every(k => Math.abs(a[k] - b[k]) <= 2);
+function setMaximized(prev) { restoreBounds = prev; sendToChat('maximized-changed', Boolean(prev)); }
+ipcMain.on('minimize-chat', () => { if (chatWin && !chatWin.isDestroyed()) chatWin.minimize(); });
+ipcMain.on('toggle-maximize-chat', () => {
+  if (!chatWin || chatWin.isDestroyed() || locked) return;
+  if (restoreBounds) { const b = restoreBounds; setMaximized(null); chatWin.setBounds(b); return; }
+  const prev = chatWin.getBounds(); setMaximized(prev); chatWin.setBounds(maxArea());
 });
 ipcMain.on('close-chat', () => { if (chatWin && !chatWin.isDestroyed()) chatWin.close(); });
 ipcMain.on('set-position-lock', (_event, value) => {
@@ -409,6 +498,8 @@ ipcMain.on('save-connection-config', (_event, config) => {
 });
 ipcMain.on('connect-platform', (_event, platform) => connectPlatform(String(platform)));
 ipcMain.on('disconnect-platform', (_event, platform) => disconnectPlatform(String(platform)));
+ipcMain.on('login-platform', (_event, platform) => { platform = String(platform); if (LOGIN_NAMES[platform]) loginPlatform(platform, () => { if (connectionConfig[PLATFORMS[platform].enabled]) connectPlatform(platform, false); else statusFor(platform)('disconnected', i18n.t('Sesión iniciada en {name}.', { name: LOGIN_NAMES[platform] })); }); });
+ipcMain.on('logout-platform', async (_event, platform) => { platform = String(platform); if (!LOGIN_NAMES[platform]) return; disconnectPlatform(platform); await logout(platform); statusFor(platform)('disconnected', i18n.t('Sesión de {name} cerrada.', { name: LOGIN_NAMES[platform] })); });
 ipcMain.on('open-debug-log', () => {
   const file = debugLogPath();
   if (fs.existsSync(file)) shell.showItemInFolder(file); else shell.openPath(configDir());

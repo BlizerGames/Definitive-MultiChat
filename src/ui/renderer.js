@@ -16,7 +16,9 @@ const PLATFORM_BADGES = {
   twitch: { cls: 'platform-twitch', mark: 'T', title: 'Twitch', nameCls: 'purple' },
   youtube: { cls: 'platform-youtube', mark: '▶', title: 'YouTube', nameCls: 'red' },
   kick: { cls: 'platform-kick', mark: 'K', title: 'Kick', nameCls: 'green' },
-  tiktok: { cls: 'platform-tiktok', mark: '♪', title: 'TikTok', nameCls: 'cyan' }
+  tiktok: { cls: 'platform-tiktok', mark: '♪', title: 'TikTok', nameCls: 'cyan' },
+  instagram: { cls: 'platform-instagram', mark: '◎', title: 'Instagram', nameCls: 'pink' },
+  x: { cls: 'platform-x', mark: '𝕏', title: 'X', nameCls: 'cyan' }
 };
 const jumpButton = $('jump-new');
 let unseenCount = 0;
@@ -47,6 +49,9 @@ function toggleLock() {
 $('lock').addEventListener('click', toggleLock);
 $('settings').addEventListener('click', () => window.blizer.openSettings());
 $('close').addEventListener('click', () => window.blizer.closeChat());
+$('minimize').addEventListener('click', () => window.blizer.minimizeChat());
+$('maximize').addEventListener('click', () => window.blizer.toggleMaximizeChat());
+window.blizer.on('maximized-changed', on => { const b = $('maximize'); b.textContent = on ? '❐' : '▢'; b.title = t(on ? 'Restaurar tamaño' : 'Agrandar a toda la pantalla'); b.setAttribute('aria-label', b.title); });
 
 function beginOperation(event, kind, edge = '') {
   if (event.button !== 0 || locked || clickThrough) return;

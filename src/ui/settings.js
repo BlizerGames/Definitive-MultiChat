@@ -11,7 +11,7 @@ function badgeValues() { const v = {}; document.querySelectorAll('[data-badge]')
 function updateBadgeOptions() { document.querySelector('.badge-options').classList.toggle('disabled', !$('badge-all').checked); }
 document.querySelectorAll('[data-badge]').forEach(i => i.addEventListener('change', () => { updateBadgeOptions(); sendSettings(); }));
 function getConnectionForm() {
-  return { twitchChannels: $('twitch-channels').value.trim(), youtubeSource: $('youtube-source').value.trim(), kickChannel: $('kick-channel').value.trim(), tiktokUser: $('tiktok-user').value.trim() };
+  return { twitchChannels: $('twitch-channels').value.trim(), youtubeSource: $('youtube-source').value.trim(), kickChannel: $('kick-channel').value.trim(), tiktokUser: $('tiktok-user').value.trim(), instagramUser: $('instagram-user').value.trim(), xSource: $('x-source').value.trim() };
 }
 function saveConnectionForm() { window.blizer.saveConnectionConfig(getConnectionForm()); }
 $('opacity').addEventListener('input', () => sendSettings());
@@ -38,6 +38,8 @@ document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', (
 }));
 document.querySelectorAll('[data-connect]').forEach(btn => btn.addEventListener('click', () => { saveConnectionForm(); window.blizer.connectPlatform(btn.dataset.connect); }));
 document.querySelectorAll('[data-disconnect]').forEach(btn => btn.addEventListener('click', () => window.blizer.disconnectPlatform(btn.dataset.disconnect)));
+document.querySelectorAll('[data-login]').forEach(btn => btn.addEventListener('click', () => { saveConnectionForm(); window.blizer.loginPlatform(btn.dataset.login); }));
+document.querySelectorAll('[data-logout]').forEach(btn => btn.addEventListener('click', () => window.blizer.logoutPlatform(btn.dataset.logout)));
 $('open-debug-log').addEventListener('click', () => window.blizer.openDebugLog());
 function updatePlatformStatus(payload) {
   if (!payload) return;
@@ -50,8 +52,11 @@ function updatePlatformStatus(payload) {
 window.blizer.on('update-status', s => {
   const banner = $('update-banner'); if (!s || !s.version) return;
   banner.hidden = false;
-  $('update-text').textContent = t(s.state === 'ready' ? 'Versión {v} lista. Se instalará al cerrar la app.' : 'Descargando la versión {v}…', { v: s.version });
-  $('update-install').hidden = s.state !== 'ready';
+  $('update-text').textContent = s.state === 'available' ? t('Hay una versión nueva: {v}.', { v: s.version })
+    : s.state === 'ready' ? t('Versión {v} lista. Se instalará al cerrar la app.', { v: s.version })
+    : t('Descargando la versión {v}…', { v: s.version }) + (s.percent ? ` ${s.percent}%` : '');
+  $('update-install').hidden = s.state === 'downloading';
+  $('update-install').textContent = t(s.state === 'available' ? 'Actualizar ahora' : 'Reiniciar y actualizar');
 });
 $('update-install').addEventListener('click', () => window.blizer.installUpdate());
 $('language').value = 'auto';
@@ -93,6 +98,8 @@ window.blizer.on('settings-initial', async initial => {
     $('youtube-source').value = c.youtubeSource || '';
     $('kick-channel').value = c.kickChannel || '';
     $('tiktok-user').value = c.tiktokUser || '';
+    $('instagram-user').value = c.instagramUser || '';
+    $('x-source').value = c.xSource || '';
   } catch (_) {}
 });
 window.blizer.on('position-lock-changed', value => { locked = Boolean(value); updateLockButton(); });
