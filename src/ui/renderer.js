@@ -247,7 +247,7 @@ function addLiveMessage(data) {
   // Conserva el mensaje visible al leer el historial; solo sigue el chat si ya estabas al final.
   const scrollContainerRect = messages.getBoundingClientRect();
   // Con "ignorar clics" activo no se puede hacer scroll, así que el chat siempre sigue al último mensaje.
-  const wasAtBottom = clickThrough || isAtBottom();
+  const wasAtBottom = clickThrough || followBottom;
   const oldScrollTop = messages.scrollTop;
   const anchor = wasAtBottom ? null : Array.from(messages.querySelectorAll('.msg')).find(el => el.getBoundingClientRect().bottom > scrollContainerRect.top + 1);
   const anchorTop = anchor ? anchor.getBoundingClientRect().top : null;
@@ -285,6 +285,16 @@ function addLiveMessage(data) {
   if (data.color && /^#[0-9a-f]{6}$/i.test(data.color)) name.style.color = data.color;
   else name.classList.add(badge.nameCls);
   line.appendChild(name); article.appendChild(line);
+  // Aviso (sub, regalo, raid…): "icono acción" en negrita y los detalles detrás; el mensaje de la persona va debajo.
+  if (data.title) {
+    article.classList.add('has-title');
+    article.dataset.kind = EVENT_KIND[data.eventType] || 'info';
+    const head = document.createElement('div'); head.className = 'event-title';
+    const [first, ...rest] = safeText(data.title).split(' · ');
+    const strong = document.createElement('strong'); strong.textContent = first; head.appendChild(strong);
+    if (rest.length) { const more = document.createElement('span'); more.textContent = ' · ' + rest.join(' · '); head.appendChild(more); }
+    article.appendChild(head);
+  }
   if (data.rewardTitle || data.eventType === 'channel-points-redemption') {
     const reward = document.createElement('div');
     reward.className = 'redemption-label';
@@ -325,6 +335,13 @@ function addLiveMessage(data) {
   }
   unseenCount++; showJump();
 }
+// Color del aviso según el tipo de evento.
+const EVENT_KIND = {
+  sub: 'sub', resub: 'sub', giftpaidupgrade: 'sub', anongiftpaidupgrade: 'sub', primepaidupgrade: 'sub', membershipEvent: 'sub', membershipMilestoneEvent: 'sub',
+  subgift: 'gift', anonsubgift: 'gift', submysterygift: 'gift', anonsubmysterygift: 'gift', subgiftgroup: 'gift', standardpayforward: 'gift', communitypayforward: 'gift', membershipGiftEvent: 'gift', membershipGiftReceivedEvent: 'gift',
+  bits: 'money', bitsbadgetier: 'money', superChatEvent: 'money', superStickerEvent: 'money', kicks: 'money', gift: 'money', charitydonation: 'money',
+  raid: 'raid', follow: 'follow', announcement: 'info', viewermilestone: 'streak', ritual: 'streak'
+};
 // Mensaje destacado (puntos del canal): se fija arriba del chat durante 1 minuto desde que se canjeó.
 const PIN_MS = 60000;
 let pinBox = null;
@@ -342,8 +359,21 @@ function pinMessage(article) {
 function isAtBottom() { return messages.scrollHeight - messages.scrollTop - messages.clientHeight <= 28; }
 function showJump() { if (!jumpButton) return; jumpButton.hidden = false; jumpButton.textContent = `↓ ${unseenCount > 99 ? '99+' : unseenCount} ${t(unseenCount === 1 ? 'mensaje nuevo' : 'mensajes nuevos')}`; }
 function hideJump() { unseenCount = 0; if (jumpButton) jumpButton.hidden = true; }
-if (jumpButton) jumpButton.addEventListener('click', () => { messages.scrollTop = messages.scrollHeight; hideJump(); });
-messages.addEventListener('scroll', () => { if (isAtBottom()) hideJump(); }, { passive: true });
+// Seguir el último mensaje: solo se deja de seguir cuando la persona sube (rueda, teclado o barra de desplazamiento).
+// Antes se medía la distancia al final en cada mensaje, y con chats muy rápidos los emotes que terminaban de cargar
+// alargaban los mensajes, la app creía que habías subido y el chat dejaba de bajar solo.
+let followBottom = true, pointerScrolling = false;
+const toBottom = () => { messages.scrollTop = messages.scrollHeight; };
+function userScrolled() { followBottom = isAtBottom(); if (followBottom) hideJump(); }
+if (jumpButton) jumpButton.addEventListener('click', () => { followBottom = true; toBottom(); hideJump(); });
+messages.addEventListener('wheel', e => { if (e.deltaY < 0) followBottom = false; requestAnimationFrame(userScrolled); }, { passive: true });
+messages.addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) requestAnimationFrame(userScrolled); });
+messages.addEventListener('pointerdown', e => { if (e.target === messages && e.offsetX >= messages.clientWidth) pointerScrolling = true; });   // solo al arrastrar la barra
+window.addEventListener('pointerup', () => { if (pointerScrolling) { pointerScrolling = false; userScrolled(); } });
+messages.addEventListener('scroll', () => { if (pointerScrolling) userScrolled(); else if (isAtBottom()) { followBottom = true; hideJump(); } }, { passive: true });
+// Un emote o imagen que termina de cargar alarga el mensaje: si se está siguiendo el chat, se vuelve al final.
+messages.addEventListener('load', () => { if (followBottom || clickThrough) toBottom(); }, true);
+window.addEventListener('resize', () => { if (followBottom || clickThrough) toBottom(); });
 function updatePlatformStatus(payload) {
   if (!payload) return;
   const label = $(payload.platform + '-label');
@@ -365,7 +395,7 @@ window.blizer.on('position-lock-changed', value => {
 });
 window.blizer.onGlobalClickThrough(value => {
   clickThrough = Boolean(value); document.body.dataset.clickThrough = String(clickThrough);
-  if (clickThrough) { messages.scrollTop = messages.scrollHeight; hideJump(); }
+  if (clickThrough) { followBottom = true; messages.scrollTop = messages.scrollHeight; hideJump(); }
 });
 window.blizer.on('chat-message', addLiveMessage);
 window.blizer.on('seven-tv-emotes', updateSevenTvEmotes);

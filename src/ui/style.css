@@ -58,3 +58,15 @@ img.badge{width:auto;max-width:30px;object-fit:contain}
 .platform-instagram{background:linear-gradient(45deg,#feda75,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5);color:#fff}.platform-x{background:#000;color:#fff;border:1px solid #ffffff40}
 
 .status{flex-wrap:wrap;row-gap:3px}
+
+/* Avisos de eventos: título + mensaje, con un color por tipo */
+.event-title{margin:4px 0 0 18px;font-size:var(--chat-font-size,12px);line-height:1.35;color:#ece6ff}.event-title strong{font-weight:700}.event-title span{opacity:.78}
+.event-msg.has-title p{font-weight:400;margin-top:3px}
+.panel[data-badges="off"] .event-title,.panel[data-badge-platform="off"] .event-title{margin-left:0}
+.event-msg[data-kind="sub"]{background:rgba(145,71,255,.13);border-color:#b68cff4d}
+.event-msg[data-kind="gift"]{background:rgba(255,77,166,.12);border-color:#ff7ab64d}.event-msg[data-kind="gift"] .event-title{color:#ffd0e6}
+.event-msg[data-kind="money"]{background:rgba(255,196,64,.12);border-color:#ffd36a55}.event-msg[data-kind="money"] .event-title{color:#ffe7a6}
+.event-msg[data-kind="raid"]{background:rgba(255,128,48,.13);border-color:#ff9f5a55}.event-msg[data-kind="raid"] .event-title{color:#ffd2b0}
+.event-msg[data-kind="follow"]{background:rgba(255,72,96,.11);border-color:#ff6b7d4d}.event-msg[data-kind="follow"] .event-title{color:#ffc6ce}
+.event-msg[data-kind="info"]{background:rgba(64,160,255,.11);border-color:#62b0ff4d}.event-msg[data-kind="info"] .event-title{color:#cfe6ff}
+.event-msg[data-kind="streak"]{background:rgba(40,210,180,.11);border-color:#4fe0c44d}.event-msg[data-kind="streak"] .event-title{color:#c4fff2}

@@ -108,24 +108,25 @@ function parseChatItemInner(item) {
   }
   if ((r = item.liveChatPaidMessageRenderer)) {
     const { text, twitchEmotes } = runsToText(r.message?.runs);
-    const prefix = `💎 Super Chat ${simple(r.purchaseAmountText)}`;
-    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', text: text ? `${prefix}: ${text}` : prefix, twitchEmotes: twitchEmotes.map(e => ({ ...e, start: e.start + prefix.length + 2, end: e.end + prefix.length + 2 })), event: true, eventType: 'superChatEvent', timestamp: ts(r) };
+    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', title: `💰 Super Chat · ${simple(r.purchaseAmountText)}`, text, twitchEmotes, event: true, eventType: 'superChatEvent', timestamp: ts(r) };
   }
   if ((r = item.liveChatPaidStickerRenderer)) {
     const alt = r.sticker?.accessibility?.accessibilityData?.label || '';
-    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', text: `💎 Super Sticker ${simple(r.purchaseAmountText)}${alt ? ` · ${alt}` : ''}`, event: true, eventType: 'superStickerEvent', timestamp: ts(r) };
+    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', title: `💰 Super Sticker · ${simple(r.purchaseAmountText)}${alt ? ` · ${alt}` : ''}`, text: '', event: true, eventType: 'superStickerEvent', timestamp: ts(r) };
   }
   if ((r = item.liveChatMembershipItemRenderer)) {
-    const sub = simple(r.headerSubtext) || tr('se ha unido como miembro');
-    const extra = runsToText(r.message?.runs).text;
-    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', text: extra ? `${sub}: ${extra}` : sub, event: true, eventType: 'membershipEvent', timestamp: ts(r) };
+    // Con headerPrimaryText ("Miembro desde hace 12 meses") es un aniversario de membresía; sin él, un miembro nuevo.
+    const primary = simple(r.headerPrimaryText), level = simple(r.headerSubtext);
+    const months = Number((primary.match(/\d+/) || [])[0] || 0);
+    const head = primary ? `${months ? tr('💚 {n} como miembro', { n: tp(months, 'mes', 'meses') }) : tr('💚 Aniversario de miembro')}${level ? ` · ${level}` : ''}` : tr('💚 Nuevo miembro');
+    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', title: head, text: runsToText(r.message?.runs).text, event: true, eventType: primary ? 'membershipMilestoneEvent' : 'membershipEvent', timestamp: ts(r) };
   }
   if ((r = item.liveChatSponsorshipsGiftPurchaseAnnouncementRenderer)) {
     const h = r.header?.liveChatSponsorshipsHeaderRenderer || {};
-    return { platform: 'youtube', user: simple(h.authorName) || 'YouTube', color: '', text: simple(h.primaryText) || tr('ha regalado membresías'), event: true, eventType: 'membershipGiftEvent', timestamp: ts(r) };
+    return { platform: 'youtube', user: simple(h.authorName) || 'YouTube', color: '', title: (n => (n ? tr('🎁 Regala {n}', { n: tp(n, 'membresía', 'membresías') }) : tr('🎁 Regala membresías')))(Number((simple(h.primaryText).match(/\d+/) || [])[0] || 0)), text: '', event: true, eventType: 'membershipGiftEvent', timestamp: ts(r) };
   }
   if ((r = item.liveChatSponsorshipsGiftRedemptionAnnouncementRenderer)) {
-    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', text: simple(r.message) || tr('ha recibido una membresía de regalo'), event: true, eventType: 'membershipGiftReceivedEvent', timestamp: ts(r) };
+    return { platform: 'youtube', user: simple(r.authorName) || 'YouTube', color: '', title: tr('🎁 Recibe una membresía de regalo'), text: '', event: true, eventType: 'membershipGiftReceivedEvent', timestamp: ts(r) };
   }
   return null;
 }

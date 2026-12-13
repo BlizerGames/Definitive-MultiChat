@@ -68,10 +68,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   assert.equal(km.length, 1); assert.equal(km[0].user, 'Kisiji'); assert.equal(km[0].color, '#E4D88F'); assert.equal(km[0].text, '3mrVision hola'); assert.equal(km[0].platform, 'kick');
   assert.equal(km[0].timestamp, Date.parse('2026-11-19T13:07:22+00:00')); ok('frame real de Kick (formato capturado en 2026-11)');
   const ev = (event, data) => kick.parseKickFrame(JSON.stringify({ push: { channel: 'chatrooms.1.v2', pub: { data: { event: 'App\\Events\\' + event, data: JSON.stringify(data) } } } }))[0];
-  assert.match(ev('SubscriptionEvent', { username: 'Ana', months: 3 }).text, /renovado.*3 meses/);
-  assert.match(ev('GiftedSubscriptionsEvent', { gifter_username: 'Leo', gifted_usernames: ['a', 'b'] }).text, /regalado 2 suscripciones/);
-  assert.match(ev('StreamHostEvent', { host_username: 'X', number_viewers: 40 }).text, /raid con 40/);
-  assert.match(ev('KicksGifted', { sender: { username: 'Z' }, gift: { amount: 100, name: 'Rage' }, message: 'gg' }).text, /100 Kicks \(Rage\): gg/);
+  assert.equal(ev('SubscriptionEvent', { username: 'Ana', months: 3 }).title, '⭐ 3 meses suscrito');
+  const gk = ev('GiftedSubscriptionsEvent', { gifter_username: 'Leo', gifted_usernames: ['a', 'b'] }); assert.equal(gk.title, '🎁 Regala 2 subs a la comunidad'); assert.equal(gk.text, 'Para: a, b');
+  assert.equal(ev('StreamHostEvent', { host_username: 'X', number_viewers: 40 }).title, '🚀 Raid · con 40 espectadores');
+  const kk = ev('KicksGifted', { sender: { username: 'Z' }, gift: { amount: 100, name: 'Rage' }, message: 'gg' }); assert.equal(kk.title, '💚 100 Kicks · Rage'); assert.equal(kk.text, 'gg');
   assert.equal(ev('UserBannedEvent', { user: { username: 'q' } }), undefined); ok('subs, regalos, raids y Kicks; baneos ignorados');
   assert.equal(kick.parseKickFrame('{"push":{"channel":"channel.5","pub":{"data":{"event":"App\\\\Events\\\\ChatMessageEvent","data":"{}"}}}}').length, 0); ok('solo canales chatrooms.*');
 

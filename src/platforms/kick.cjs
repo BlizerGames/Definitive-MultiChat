@@ -63,25 +63,25 @@ function kickEventToMessage(event, data) {
   }
   if (name === 'SubscriptionEvent') {
     const months = Number(d.months || 0);
-    return { ...base, user: d.username || tr('Alguien'), text: months > 1 ? `${tr('⭐ ha renovado su suscripción')} · ${plural(months, 'mes', 'meses')}` : tr('⭐ se ha suscrito al canal'), event: true, eventType: 'sub', timestamp: Date.now() };
+    return { ...base, user: d.username || tr('Alguien'), title: months > 1 ? tr('⭐ {n} suscrito', { n: plural(months, 'mes', 'meses') }) : tr('⭐ Nueva sub'), text: '', event: true, eventType: 'sub', timestamp: Date.now() };
   }
   if (name === 'GiftedSubscriptionsEvent') {
     const list = Array.isArray(d.gifted_usernames) ? d.gifted_usernames : [];
-        return { ...base, user: d.gifter_username || tr('Alguien anónimo'), text: list.length === 1 ? tr('🎁 ha regalado {n} a {to}', { n: plural(1, 'suscripción', 'suscripciones'), to: list[0] }) : tr('🎁 ha regalado {n} a la comunidad', { n: list.length ? plural(list.length, 'suscripción', 'suscripciones') : tr('suscripciones') }), event: true, eventType: 'subgift', timestamp: Date.now() };
+        return { ...base, user: d.gifter_username || tr('Alguien anónimo'), title: list.length === 1 ? tr('🎁 Regala una sub a {to}', { to: list[0] }) : list.length ? tr('🎁 Regala {n} a la comunidad', { n: plural(list.length, 'sub', 'subs') }) : tr('🎁 Regala subs a la comunidad'), text: list.length > 1 ? tr('Para: {list}', { list: list.slice(0, 25).join(', ') + (list.length > 25 ? ' ' + tr('y {n} más', { n: list.length - 25 }) : '') }) : '', event: true, eventType: 'subgift', timestamp: Date.now() };
   }
   if (name === 'FollowersUpdated') {
     // Kick también avisa cuando alguien deja de seguir (followed: false); solo se muestran los follows nuevos.
     if (d.followed === false || !d.username) return null;
-    return { ...base, user: d.username, text: tr('❤️ ha empezado a seguir el canal'), event: true, eventType: 'follow', timestamp: Date.now() };
+    return { ...base, user: d.username, title: tr('❤️ Nuevo seguidor'), text: '', event: true, eventType: 'follow', timestamp: Date.now() };
   }
   if (name === 'StreamHostEvent') {
-    return { ...base, user: d.host_username || tr('Alguien'), text: tr('ha llegado de raid con {n} espectadores', { n: d.number_viewers || tr('varios') }), event: true, eventType: 'raid', timestamp: Date.now() };
+    return { ...base, user: d.host_username || tr('Alguien'), title: `${tr('🚀 Raid')} · ${tr('con {n} espectadores', { n: d.number_viewers || tr('varios') })}`, text: '', event: true, eventType: 'raid', timestamp: Date.now() };
   }
   if (name === 'KicksGifted') {
     const amount = d.gift?.amount, gift = d.gift?.name;
     const msg = String(d.message || '').trim();
-    const head = tr('💎 ha enviado {n}', { n: amount ? plural(amount, 'Kick', 'Kicks') : 'Kicks' }) + (gift ? ` (${gift})` : '');
-    return { ...base, user: d.sender?.username || tr('Alguien'), text: msg ? `${head}: ${msg}` : head, event: true, eventType: 'kicks', timestamp: Date.now() };
+    const head = `💚 ${amount ? plural(amount, 'Kick', 'Kicks') : 'Kicks'}${gift ? ` · ${gift}` : ''}`;
+    return { ...base, user: d.sender?.username || tr('Alguien'), title: head, text: msg, event: true, eventType: 'kicks', timestamp: Date.now() };
   }
   return null;
 }

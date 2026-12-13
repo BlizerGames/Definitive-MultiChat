@@ -30,7 +30,7 @@ The header indicator shows **ONLINE** when any connected platform has a live str
 
 **OBS:** Settings → **OBS** gives you a browser source address (`http://127.0.0.1:4848/chat`) with its own look settings (transparency, size, font, spacing, badges, fade-out, hide bot commands…), separate from the chat window.
 
-**Events:** follower alerts on Kick and TikTok; Twitch highlighted messages (channel points) stay pinned at the top for 1 minute.
+**Events:** colour-coded alerts (subs, gifts, bits/Super Chat/Kicks, raids, follows, streaks); sub anniversaries and watch streaks; mass gifts in one alert with the recipients' names; follower alerts on Kick and TikTok; Twitch highlighted messages (channel points) stay pinned at the top for 1 minute.
 
 **Shortcuts:** **Ctrl+Shift+I** click-through · **Ctrl+Alt+Shift+T** always on top (on/off).
 

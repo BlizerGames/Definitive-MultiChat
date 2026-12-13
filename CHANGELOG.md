@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## v3.5 — Alertas renovadas
+- **Alertas más claras:** el nombre arriba, el aviso corto (icono + acción · detalles) y el mensaje de la persona debajo, con un color por tipo: subs, regalos, dinero (bits, Super Chat, Kicks), raids, seguidores, rachas y anuncios.
+- **Rachas y aniversarios:** meses de suscripción y racha en Twitch, rachas de visionado, primera vez en el chat, insignias de bits, «pasa el regalo» y donaciones benéficas; aniversarios de miembro en YouTube.
+- **Regalos masivos en una sola alerta** con los nombres de quienes reciben las subs (Twitch y Kick).
+- **Corregido:** con chats muy rápidos el chat dejaba de bajar solo al último mensaje.
+
 ## v3.4 — Instagram, X, ventana y actualizaciones
 - **Instagram LIVE:** lee los comentarios del directo. La primera vez se abre la web oficial de Instagram para iniciar sesión (con una cuenta distinta a la que emite; la app avisa si es la misma) y después se lee en segundo plano sin vídeo ni imágenes.
 - **X (Twitter):** lee el chat de los directos, con `@usuario` o la URL del directo. Inicio de sesión opcional.

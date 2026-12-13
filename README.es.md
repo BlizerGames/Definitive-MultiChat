@@ -30,7 +30,7 @@ El indicador de la cabecera pone **ONLINE** cuando alguna plataforma conectada t
 
 **OBS:** Ajustes → **OBS** te da una dirección para fuente de navegador (`http://127.0.0.1:4848/chat`) con su propia apariencia (transparencia, tamaño, letra, separación, insignias, ocultar mensajes tras X segundos, ocultar comandos de bots…), independiente de la ventana del chat.
 
-**Eventos:** avisos de nuevo seguidor en Kick y TikTok; el mensaje destacado de Twitch (puntos del canal) se queda fijado arriba 1 minuto.
+**Eventos:** alertas con un color por tipo (subs, regalos, bits/Super Chat/Kicks, raids, seguidores, rachas); aniversarios de sub y rachas de visionado; regalos masivos en una sola alerta con los nombres; avisos de nuevo seguidor en Kick y TikTok; el mensaje destacado de Twitch (puntos del canal) se queda fijado arriba 1 minuto.
 
 **Atajos:** **Ctrl+Shift+I** ignorar clics · **Ctrl+Alt+Shift+T** siempre encima (activar/desactivar).
 

@@ -19,8 +19,8 @@ function parsePrivmsg(line) {
   const tags = parseTags(m[1]);
   const originalText = m[5];
   const bits = Number(tags.bits || 0);
-  const bitsPrefix = bits > 0 ? `💎 ${bits} bits · ` : '';
-  const text = bitsPrefix + originalText;
+  const bitsPrefix = '';
+  const text = originalText;
   const twitchEmotes = [];
   // Twitch da las posiciones en caracteres Unicode (code points), pero JavaScript cuenta en UTF-16:
   // sin esta conversión, un emoji antes de un emote desplazaba la imagen y cortaba el texto.
@@ -41,6 +41,7 @@ function parsePrivmsg(line) {
   const msg = { platform: 'twitch', user: tags['display-name'] || m[2], login: m[2], color: tags.color || '', text, channel: m[4].toLowerCase(), twitchEmotes, timestamp: Number(tags['tmi-sent-ts']) || Date.now(),
     userId: tags['user-id'] || '', roomId: tags['room-id'] || '', sourceRoomId: tags['source-room-id'] || '', sourceId: tags['source-id'] || '', badges: parseBadges(tags['source-badges'] || tags.badges) };
   // Sin API no se puede saber el nombre de la recompensa, pero IRC marca los canjes con texto.
+  if (bits > 0) { msg.event = true; msg.eventType = 'bits'; msg.title = tr('💎 {n} bits', { n: bits }); }
   if (tags['custom-reward-id']) { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = tr('Puntos del canal'); msg.userInput = text; }
   else if (tags['msg-id'] === 'highlighted-message') { msg.event = true; msg.eventType = 'channel-points-redemption'; msg.rewardTitle = tr('Mensaje destacado'); msg.userInput = text; msg.highlighted = true; }
   return msg;
@@ -65,13 +66,16 @@ function normalizeBadgeSets(list) {
 // Nivel de suscripción: Twitch envía 'Prime' (a veces 'prime') o 1000/2000/3000.
 function planInfo(tags) {
   const plan = String(tags['msg-param-sub-plan'] || '').toLowerCase();
-  if (plan === 'prime') return { prime: true, tier: 0, label: 'con Prime' };
+  if (plan === 'prime') return { prime: true, tier: 0 };
   const tier = { '1000': 1, '2000': 2, '3000': 3 }[plan] || 0;
-  return { prime: false, tier, label: tier ? `de Nivel ${tier}` : '' };
+  return { prime: false, tier };
 }
 const plural = tp;
-const tierText = tier => ' ' + tr('de Nivel {tier}', { tier });
+const planDetail = plan => (plan.prime ? 'Prime' : plan.tier ? tr('Nivel {tier}', { tier: plan.tier }) : '');
+// Título del aviso: "icono + acción · detalle · detalle" (los detalles vacíos se omiten).
+const title = (...parts) => parts.filter(Boolean).join(' · ');
 
+// Avisos de Twitch (USERNOTICE). El aviso va en `title` y el mensaje que escribió la persona, si lo hay, en `text`.
 function parseUserNotice(line) {
   const m = line.match(/^@([^ ]+) :([^ ]+) USERNOTICE #([^ ]+)(?: :(.*))?$/);
   if (!m) return null;
@@ -83,33 +87,54 @@ function parseUserNotice(line) {
   const anonymous = id === 'anonsubgift' || id === 'anonsubmysterygift' || id === 'anongiftpaidupgrade' || /^ananonymousgifter$/i.test(tags.login || tags['display-name'] || '');
   const user = anonymous ? tr('Alguien anónimo') : (unescapeTag(tags['display-name'] || tags.login) || tr('Alguien'));
   const plan = planInfo(tags);
-  const withMsg = base => (detail ? `${base}: ${detail}` : base);
-  let text = '';
+  const param = k => unescapeTag(tags['msg-param-' + k] || '');
+  const extra = {};
+  let head = '', text = detail;
   if (id === 'sub') {
-    text = withMsg(plan.prime ? tr('⭐ se ha suscrito con Prime') : plan.tier ? tr('⭐ se ha suscrito al Nivel {tier}', { tier: plan.tier }) : tr('⭐ se ha suscrito al canal'));
+    head = title(tr('⭐ Nueva sub'), planDetail(plan));
   } else if (id === 'resub') {
-    const months = tags['msg-param-cumulative-months'], streak = Number(tags['msg-param-streak-months'] || 0);
-    text = withMsg(`${tr('⭐ ha renovado su suscripción')}${plan.prime ? ' ' + tr('con Prime') : plan.tier ? ` (${tr('Nivel {tier}', { tier: plan.tier })})` : ''}${months ? ` · ${plural(months, 'mes', 'meses')}` : ''}${streak > 0 ? ` · ${tr('racha de {n}', { n: plural(streak, 'mes', 'meses') })}` : ''}`);
+    // Aniversario de suscripción: meses totales y, si la comparte, la racha.
+    const months = Number(param('cumulative-months') || 0), streak = Number(param('streak-months') || 0);
+    head = title(months > 1 ? tr('⭐ {n} suscrito', { n: plural(months, 'mes', 'meses') }) : tr('⭐ Renueva su sub'), planDetail(plan), streak > 1 ? tr('racha de {n}', { n: plural(streak, 'mes', 'meses') }) : '');
   } else if (id === 'subgift' || id === 'anonsubgift') {
-    const to = unescapeTag(tags['msg-param-recipient-display-name'] || tags['msg-param-recipient-user-name'] || tags['msg-param-recipient-name']);
-    const giftMonths = Number(tags['msg-param-gift-months'] || 1);
-    text = tr('🎁 ha regalado una suscripción{tier}{months} a {to}', { tier: plan.tier ? tierText(plan.tier) : '', months: giftMonths > 1 ? ` (${plural(giftMonths, 'mes', 'meses')})` : '', to: to || tr('otro usuario') });
+    const to = param('recipient-display-name') || param('recipient-user-name') || param('recipient-name') || tr('otro usuario');
+    const giftMonths = Number(param('gift-months') || 1);
+    head = title(tr('🎁 Regala una sub a {to}', { to }), planDetail(plan), giftMonths > 1 ? plural(giftMonths, 'mes', 'meses') : '');
+    // Parte de un regalo masivo: se junta con su aviso "regala N subs" (ver el lector) en lugar de salir suelta.
+    if (param('community-gift-id')) { extra.giftPart = param('community-gift-id'); extra.recipient = to; }
   } else if (id === 'submysterygift' || id === 'anonsubmysterygift') {
-    const n = tags['msg-param-mass-gift-count'];
-    text = tr('🎁 va a regalar {n}{tier} a la comunidad', { n: n ? plural(n, 'suscripción', 'suscripciones') : tr('varias suscripciones'), tier: plan.tier ? tierText(plan.tier) : '' });
-  } else if (id === 'giftpaidupgrade') {
-    const from = unescapeTag(tags['msg-param-sender-name'] || tags['msg-param-sender-login']);
-    text = tr('⭐ continúa la suscripción que le regaló {from}', { from: from || tr('otro usuario') });
-  } else if (id === 'anongiftpaidupgrade') {
-    text = tr('⭐ continúa la suscripción que le regalaron');
+    const n = Number(param('mass-gift-count') || 0);
+    head = title(n ? tr('🎁 Regala {n} a la comunidad', { n: plural(n, 'sub', 'subs') }) : tr('🎁 Regala subs a la comunidad'), planDetail(plan));
+    if (param('community-gift-id')) extra.giftGroup = param('community-gift-id');
+    const total = Number(param('sender-count') || 0);
+    if (total > n && n) head = title(head, tr('{n} en total', { n: plural(total, 'sub', 'subs') }));
+  } else if (id === 'giftpaidupgrade' || id === 'anongiftpaidupgrade') {
+    const from = param('sender-name') || param('sender-login');
+    head = title(tr('⭐ Mantiene su sub'), from ? tr('regalada por {from}', { from }) : tr('regalada'));
   } else if (id === 'primepaidupgrade') {
-    text = tr('⭐ ha pasado de Prime a una suscripción de pago') + (plan.tier ? ` (${tr('Nivel {tier}', { tier: plan.tier })})` : '');
+    head = title(tr('⭐ De Prime a sub de pago'), planDetail(plan));
   } else if (id === 'raid') {
-    text = tr('ha llegado de raid con {n} espectadores', { n: tags['msg-param-viewerCount'] || tr('varios') });
+    head = title(tr('🚀 Raid'), tr('con {n} espectadores', { n: param('viewerCount') || tr('varios') }));
   } else if (id === 'announcement') {
-    text = detail || tr('ha enviado un anuncio');
+    head = tr('📢 Anuncio');
+  } else if (id === 'viewermilestone') {
+    // Racha de visionado que la persona comparte en el chat.
+    const n = Number(param('value') || 0);
+    if (param('category') && param('category') !== 'watch-streak') return null;
+    head = n ? tr('🔥 Racha de {n} directos seguidos', { n }) : tr('🔥 Racha de directos');
+  } else if (id === 'ritual') {
+    if (param('ritual-name') !== 'new_chatter') return null;
+    head = tr('👋 Primera vez en el chat');
+  } else if (id === 'bitsbadgetier') {
+    head = tr('💎 Nueva insignia de {n} bits', { n: param('threshold') || '?' });
+  } else if (id === 'standardpayforward' || id === 'communitypayforward') {
+    const to = param('recipient-display-name') || param('recipient-user-name');
+    head = title(tr('🎁 Pasa el regalo'), to ? tr('a {to}', { to }) : tr('a la comunidad'));
+  } else if (id === 'charitydonation') {
+    const amount = Number(param('donation-amount') || 0) / 10 ** Number(param('exponent') || 0);
+    head = title(tr('💰 Donación benéfica'), amount ? `${amount} ${param('donation-currency')}` : '', param('charity-name'));
   } else return null;
-  return { platform: 'twitch', user, channel, text, event: true, eventType: id, timestamp: Number(tags['tmi-sent-ts']) || Date.now(),
+  return { platform: 'twitch', user, channel, title: head, text, event: true, eventType: id, timestamp: Number(tags['tmi-sent-ts']) || Date.now(), ...extra,
     userId: tags['user-id'] || '', roomId: tags['room-id'] || '', sourceRoomId: tags['source-room-id'] || '', sourceId: tags['source-id'] || '', badges: parseBadges(tags['source-badges'] || tags.badges) };
 }
 
@@ -243,6 +268,27 @@ function createTwitchReader({ emit, status, sendEmotes, sendAvatar = () => {}, s
     }
     emit(msg);
   }
+  // "Regala 10 subs a la comunidad" llega antes que las 10 subs sueltas: se espera un momento para juntar los nombres.
+  const giftGroups = new Map();
+  function handleNotice(notice) {
+    if (notice.giftGroup) {
+      const group = { notice, names: [] };
+      giftGroups.set(notice.giftGroup, group);
+      setTimeout(() => {
+        giftGroups.delete(notice.giftGroup);
+        const n = group.names.length, shown = group.names.slice(0, 25);
+        if (n) notice.text = tr('Para: {list}', { list: shown.join(', ') + (n > shown.length ? ' ' + tr('y {n} más', { n: n - shown.length }) : '') }) + (notice.text ? '\n' + notice.text : '');
+        publish(notice);
+      }, 2500).unref?.();
+      return;
+    }
+    if (notice.giftPart) {
+      const group = giftGroups.get(notice.giftPart);
+      if (group) { group.names.push(notice.recipient); return; }
+      // Sub suelta de un regalo masivo cuyo aviso principal no llegó (p. ej. al conectar a mitad): sale sola.
+    }
+    publish(notice);
+  }
   function stopWatchdog() { clearInterval(watchdog); watchdog = null; }
   // Abandona el socket actual sin esperar a su evento 'close' (en una conexión muerta puede tardar minutos en llegar).
   function drop(reason, delay) {
@@ -296,7 +342,7 @@ function createTwitchReader({ emit, status, sendEmotes, sendAvatar = () => {}, s
         // Una línea con un formato inesperado no debe impedir procesar el resto.
         try {
           const room = parseRoomState(line); if (room) { avatars.learn(room.roomId, { login: room.channel }); loadEmotes(room.channel, room.roomId); loadBadges('*'); loadBadges(room.roomId); continue; }
-          const notice = parseUserNotice(line); if (notice) { publish(notice); continue; }
+          const notice = parseUserNotice(line); if (notice) { handleNotice(notice); continue; }
           const msg = parsePrivmsg(line); if (msg) publish(msg);
         } catch (_) {}
       }
