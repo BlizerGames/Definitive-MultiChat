@@ -3,7 +3,7 @@
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
 <p align="center"><b>Twitch, YouTube, Kick, TikTok, Instagram and X</b> chat in a single floating window for Windows.<br>No API keys, no developer accounts, no quotas: type your channel and press Connect.</p>
 
-https://github.com/user-attachments/assets/d003fe96-78e4-4964-92e5-900bf855257a
+https://github.com/user-attachments/assets/02082ff5-d1c2-4e9c-924f-1b5e6f1d850d
 
 <p align="center"><a href="https://github.com/BlizerGames/Definitive-MultiChat/releases/latest"><b>⬇ Download the latest version for Windows</b></a></p>
 
