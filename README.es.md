@@ -3,6 +3,8 @@
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
 <p align="center">Chat de <b>Twitch, YouTube, Kick, TikTok, Instagram y X</b> en una sola ventana flotante para Windows.<br>Sin claves API, sin cuentas de desarrollador y sin cuotas: escribe tu canal y pulsa Conectar.</p>
 
+<p align="center"><a href="docs/media/teaser.mp4"><img src="docs/media/teaser-preview.webp" width="820" alt="Definitive MultiChat teaser"></a><br><sub>▶ Haz clic para ver el teaser con sonido</sub></p>
+
 <p align="center"><a href="https://github.com/BlizerGames/Definitive-MultiChat/releases/latest"><b>⬇ Descargar la última versión para Windows</b></a></p>
 
 ## Instalación
