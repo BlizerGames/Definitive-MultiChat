@@ -11,9 +11,11 @@ function badgeValues() { const v = {}; document.querySelectorAll('[data-badge]')
 function updateBadgeOptions() { document.querySelector('.badge-options').classList.toggle('disabled', !$('badge-all').checked); }
 document.querySelectorAll('[data-badge]').forEach(i => i.addEventListener('change', () => { updateBadgeOptions(); sendSettings(); }));
 function getConnectionForm() {
-  return { twitchChannels: $('twitch-channels').value.trim(), youtubeSource: $('youtube-source').value.trim(), kickChannel: $('kick-channel').value.trim(), tiktokUser: $('tiktok-user').value.trim(), instagramUser: $('instagram-user').value.trim(), xSource: $('x-source').value.trim() };
+  return { twitchChannels: $('twitch-channels').value.trim(), youtubeSource: $('youtube-source').value.trim(), kickChannel: $('kick-channel').value.trim(), tiktokUser: $('tiktok-user').value.trim(), instagramUser: $('instagram-user').value.trim(), xSource: $('x-source').value.trim(), starviosChannel: $('starvios-channel').value.trim() };
 }
-function saveConnectionForm() { window.blizer.saveConnectionConfig(getConnectionForm()); }
+// Hasta que el formulario tiene los datos guardados no se guarda, para no borrar los canales con campos vacíos.
+let formLoaded = false;
+function saveConnectionForm() { if (formLoaded) window.blizer.saveConnectionConfig(getConnectionForm()); }
 $('opacity').addEventListener('input', () => sendSettings());
 $('font-size').addEventListener('input', () => sendSettings());
 $('message-spacing').addEventListener('input', () => sendSettings());
@@ -100,6 +102,8 @@ window.blizer.on('settings-initial', async initial => {
     $('tiktok-user').value = c.tiktokUser || '';
     $('instagram-user').value = c.instagramUser || '';
     $('x-source').value = c.xSource || '';
+    $('starvios-channel').value = c.starviosChannel || '';
+    formLoaded = true;
   } catch (_) {}
 });
 window.blizer.on('position-lock-changed', value => { locked = Boolean(value); updateLockButton(); });

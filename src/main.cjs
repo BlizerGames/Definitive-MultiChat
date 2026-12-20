@@ -8,6 +8,7 @@ const { kickAdapter } = require('./platforms/kick.cjs');
 const { tiktokAdapter } = require('./platforms/tiktok.cjs');
 const { instagramAdapter } = require('./platforms/instagram.cjs');
 const { xAdapter } = require('./platforms/x.cjs');
+const { starviosAdapter, createStarviosActivity, isActivityNotice } = require('./platforms/starvios.cjs');
 const { openHiddenPage, openLoginWindow, isLoggedIn, logout, instagramSameAccount } = require('./hidden-page.cjs');
 const i18n = require('./i18n.cjs');
 const { createOverlayServer } = require('./overlay-server.cjs');
@@ -74,10 +75,11 @@ const PLATFORMS = {
   tiktok: { field: 'tiktokUser', enabled: 'tiktokEnabled' },
   // Instagram solo deja ver directos con la sesión iniciada; en X es opcional (ayuda a encontrar el directo desde el perfil).
   instagram: { field: 'instagramUser', enabled: 'instagramEnabled', login: 'required' },
-  x: { field: 'xSource', enabled: 'xEnabled', login: 'optional' }
+  x: { field: 'xSource', enabled: 'xEnabled', login: 'optional' },
+  starvios: { field: 'starviosChannel', enabled: 'starviosEnabled', login: 'optional' }
 };
 const FIELDS = Object.values(PLATFORMS).map(p => p.field);
-let connectionConfig = { twitchChannels: '', youtubeSource: '', kickChannel: '', tiktokUser: '', instagramUser: '', xSource: '', twitchEnabled: false, youtubeEnabled: false, kickEnabled: false, tiktokEnabled: false, instagramEnabled: false, xEnabled: false };
+let connectionConfig = { twitchChannels: '', youtubeSource: '', kickChannel: '', tiktokUser: '', instagramUser: '', xSource: '', starviosChannel: '', twitchEnabled: false, youtubeEnabled: false, kickEnabled: false, tiktokEnabled: false, instagramEnabled: false, xEnabled: false, starviosEnabled: false, starviosLogin: false };
 // Último estado de cada plataforma, para que Ajustes y el chat lo muestren aunque se abran después.
 const lastStatus = {};
 
@@ -105,6 +107,7 @@ function loadConfig() {
     locked = Boolean(saved.locked);
     overlaySettings = cleanOverlaySettings(saved.overlay || {});
     const c = saved.connections || {};
+    connectionConfig.starviosLogin = Boolean(c.starviosLogin);
     // Solo se recuperan los campos conocidos; los tokens y secretos de versiones anteriores se descartan al volver a guardar.
     for (const p of Object.values(PLATFORMS)) {
       if (typeof c[p.field] === 'string') connectionConfig[p.field] = c[p.field];
@@ -154,7 +157,7 @@ ipcMain.on('set-language', (_event, value) => {
 
 // ONLINE/OFFLINE: si hay algún directo abierto en las plataformas conectadas.
 // YouTube y TikTok solo conectan al chat de un directo en curso; Twitch se consulta en IVR y Kick lo comprueba su página.
-const live = { twitch: false, youtube: false, kick: false, tiktok: false, instagram: false, x: false };
+const live = { twitch: false, youtube: false, kick: false, tiktok: false, instagram: false, x: false, starvios: false };
 const sendLive = () => sendToChat('live-state', { ...live });
 function setLive(platform, value) { value = Boolean(value); if (live[platform] === value) return; live[platform] = value; sendLive(); }
 async function checkTwitchLive() {
@@ -279,12 +282,27 @@ const readers = {
     adapter: instagramAdapter, emit: addMessage, status: statusFor('instagram'), log: debugLog,
     openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-instagram', onPayload: p => (p && p.kind === 'need-login' ? sessionExpired('instagram') : opts.onPayload(p)) })
   }),
+  starvios: createWebPageReader({
+    adapter: starviosAdapter, emit: m => { if (!(starviosActivity.active && isActivityNotice(m))) addMessage(m); }, status: statusFor('starvios'), log: debugLog,
+    openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-starvios', onPayload: p => { if (p && p.kind === 'starvios-live') setLive('starvios', p.live); else opts.onPayload(p); } })
+  }),
   x: createWebPageReader({
     adapter: xAdapter, emit: addMessage, status: statusFor('x'), log: debugLog,
     openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-x', onPayload: p => (p && p.kind === 'need-login' ? sessionExpired('x') : opts.onPayload(p)) })
   })
 };
-const LOGIN_NAMES = { instagram: 'Instagram', x: 'X' };
+// Starvios: con la sesión iniciada (opcional) también se lee la actividad del canal. Se abre y se cierra junto con su chat.
+const starviosActivity = createStarviosActivity({
+  openPage: opts => openHiddenPage({ ...opts, partition: 'persist:mcb-starvios' }), emit: addMessage, log: debugLog,
+  onNoSession: () => { connectionConfig.starviosLogin = false; saveConfig(); platformStatus('starvios', lastStatus.starvios?.status || 'connecting', i18n.t('La sesión de Starvios ha caducado: el chat sigue, pero para ver la actividad inicia sesión otra vez.')); }
+});
+{
+  const r = readers.starvios, { connect, disconnect, reconnect } = r;
+  r.connect = input => { const ok = connect.call(r, input); if (ok && connectionConfig.starviosLogin) starviosActivity.start(); return ok; };
+  r.disconnect = silent => { starviosActivity.stop(); disconnect.call(r, silent); };
+  r.reconnect = () => { reconnect.call(r); starviosActivity.reload(); };
+}
+const LOGIN_NAMES = { instagram: 'Instagram', x: 'X', starvios: 'Starvios' };
 // La página pide iniciar sesión (sesión caducada o perfil privado): se para el lector para no recargar en bucle.
 function sessionExpired(platform) {
   readers[platform].disconnect(true);
@@ -294,7 +312,7 @@ function sessionExpired(platform) {
 function loginPlatform(platform, then) {
   statusFor(platform)('connecting', i18n.t('Inicia sesión en {name} en la ventana que se ha abierto…', { name: LOGIN_NAMES[platform] }));
   openLoginWindow(platform, { icon: APP_ICON, onDone: ok => {
-    if (ok) { debugLog(`${platform}: sesión iniciada`); then?.(); }
+    if (ok) { debugLog(`${platform}: sesión iniciada`); if (platform === 'starvios') { connectionConfig.starviosLogin = true; saveConfig(); } then?.(); }
     else statusFor(platform)('error', i18n.t('No se ha iniciado sesión en {name}.', { name: LOGIN_NAMES[platform] }));
   } });
 }
@@ -499,7 +517,7 @@ ipcMain.on('save-connection-config', (_event, config) => {
 ipcMain.on('connect-platform', (_event, platform) => connectPlatform(String(platform)));
 ipcMain.on('disconnect-platform', (_event, platform) => disconnectPlatform(String(platform)));
 ipcMain.on('login-platform', (_event, platform) => { platform = String(platform); if (LOGIN_NAMES[platform]) loginPlatform(platform, () => { if (connectionConfig[PLATFORMS[platform].enabled]) connectPlatform(platform, false); else statusFor(platform)('disconnected', i18n.t('Sesión iniciada en {name}.', { name: LOGIN_NAMES[platform] })); }); });
-ipcMain.on('logout-platform', async (_event, platform) => { platform = String(platform); if (!LOGIN_NAMES[platform]) return; disconnectPlatform(platform); await logout(platform); statusFor(platform)('disconnected', i18n.t('Sesión de {name} cerrada.', { name: LOGIN_NAMES[platform] })); });
+ipcMain.on('logout-platform', async (_event, platform) => { platform = String(platform); if (!LOGIN_NAMES[platform]) return; if (platform === 'starvios') connectionConfig.starviosLogin = false; disconnectPlatform(platform); await logout(platform); statusFor(platform)('disconnected', i18n.t('Sesión de {name} cerrada.', { name: LOGIN_NAMES[platform] })); });
 ipcMain.on('open-debug-log', () => {
   const file = debugLogPath();
   if (fs.existsSync(file)) shell.showItemInFolder(file); else shell.openPath(configDir());

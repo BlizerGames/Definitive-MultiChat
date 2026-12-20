@@ -18,7 +18,8 @@ const PLATFORM_BADGES = {
   kick: { cls: 'platform-kick', mark: 'K', title: 'Kick', nameCls: 'green' },
   tiktok: { cls: 'platform-tiktok', mark: '♪', title: 'TikTok', nameCls: 'cyan' },
   instagram: { cls: 'platform-instagram', mark: '◎', title: 'Instagram', nameCls: 'pink' },
-  x: { cls: 'platform-x', mark: '𝕏', title: 'X', nameCls: 'cyan' }
+  x: { cls: 'platform-x', mark: '𝕏', title: 'X', nameCls: 'cyan' },
+  starvios: { cls: 'platform-starvios', mark: '★', title: 'Starvios', nameCls: 'orange' }
 };
 const jumpButton = $('jump-new');
 let unseenCount = 0;
@@ -339,8 +340,8 @@ function addLiveMessage(data) {
 const EVENT_KIND = {
   sub: 'sub', resub: 'sub', giftpaidupgrade: 'sub', anongiftpaidupgrade: 'sub', primepaidupgrade: 'sub', membershipEvent: 'sub', membershipMilestoneEvent: 'sub',
   subgift: 'gift', anonsubgift: 'gift', submysterygift: 'gift', anonsubmysterygift: 'gift', subgiftgroup: 'gift', standardpayforward: 'gift', communitypayforward: 'gift', membershipGiftEvent: 'gift', membershipGiftReceivedEvent: 'gift',
-  bits: 'money', bitsbadgetier: 'money', superChatEvent: 'money', superStickerEvent: 'money', kicks: 'money', gift: 'money', charitydonation: 'money',
-  raid: 'raid', follow: 'follow', announcement: 'info', viewermilestone: 'streak', ritual: 'streak'
+  bits: 'money', bitsbadgetier: 'money', superChatEvent: 'money', superStickerEvent: 'money', kicks: 'money', gift: 'money', charitydonation: 'money', starvies: 'money',
+  raid: 'raid', follow: 'follow', announcement: 'info', viewermilestone: 'streak', ritual: 'streak', reward: 'sub', starviosNotice: 'info'
 };
 // Mensaje destacado (puntos del canal): se fija arriba del chat durante 1 minuto desde que se canjeó.
 const PIN_MS = 60000;

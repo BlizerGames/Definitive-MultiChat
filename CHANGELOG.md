@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## v3.6 — Starvios
+- **Chat de Starvios:** escribe tu canal (starvios.com/live/nombre) y conecta; mensajes, insignias y canjes, sin iniciar sesión.
+- **Actividad de Starvios (opcional):** al iniciar sesión con la cuenta de tu canal, la app avisa de seguidores, subs, starvies y raids (hasta 1 minuto de retraso).
+- **Corregido:** pulsar «Conectar» nada más abrir Ajustes podía borrar los canales guardados.
+
 ## v3.5 — Alertas renovadas
 - **Alertas más claras:** el nombre arriba, el aviso corto (icono + acción · detalles) y el mensaje de la persona debajo, con un color por tipo: subs, regalos, dinero (bits, Super Chat, Kicks), raids, seguidores, rachas y anuncios.
 - **Rachas y aniversarios:** meses de suscripción y racha en Twitch, rachas de visionado, primera vez en el chat, insignias de bits, «pasa el regalo» y donaciones benéficas; aniversarios de miembro en YouTube.

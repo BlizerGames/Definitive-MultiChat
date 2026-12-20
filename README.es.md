@@ -1,7 +1,7 @@
 <p align="center"><img src="build/icon.png" width="128" alt="Definitive MultiChat"></p>
 <h1 align="center">Definitive MultiChat</h1>
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
-<p align="center">Chat de <b>Twitch, YouTube, Kick, TikTok, Instagram y X</b> en una sola ventana flotante para Windows.<br>Sin claves API, sin cuentas de desarrollador y sin cuotas: escribe tu canal y pulsa Conectar.</p>
+<p align="center">Chat de <b>Twitch, YouTube, Kick, TikTok, Instagram, X y Starvios</b> en una sola ventana flotante para Windows.<br>Sin claves API, sin cuentas de desarrollador y sin cuotas: escribe tu canal y pulsa Conectar.</p>
 
 https://github.com/user-attachments/assets/d003fe96-78e4-4964-92e5-900bf855257a
 
@@ -49,10 +49,12 @@ Otras funciones: botones de minimizar y agrandar a toda la pantalla, aviso de ac
 
 Instagram y X: se leen los mensajes del chat del directo.
 
+Starvios: mensajes, insignias y canjes; si inicias sesión (opcional), también seguidores, subs, starvies y raids.
+
 **Limitación sin API (Twitch):** los canjes de puntos sin texto no aparecen, porque Twitch solo los envía a aplicaciones autorizadas.
 
 ## Avisos
-- **YouTube, Kick, TikTok, Instagram y X son funciones no oficiales:** se lee el mismo chat público que ve el navegador. Si cambian su web, pueden dejar de funcionar hasta la siguiente actualización (que llega sola).
+- **YouTube, Kick, TikTok, Instagram, X y Starvios son funciones no oficiales:** se lee el mismo chat público que ve el navegador. Si cambian su web, pueden dejar de funcionar hasta la siguiente actualización (que llega sola).
 - **7TV** e **IVR** son APIs públicas sin clave. Si no responden, el chat sigue funcionando sin esos extras.
 
 Historial completo de cambios: [CHANGELOG.md](CHANGELOG.md).

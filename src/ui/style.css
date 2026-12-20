@@ -70,3 +70,6 @@ img.badge{width:auto;max-width:30px;object-fit:contain}
 .event-msg[data-kind="follow"]{background:rgba(255,72,96,.11);border-color:#ff6b7d4d}.event-msg[data-kind="follow"] .event-title{color:#ffc6ce}
 .event-msg[data-kind="info"]{background:rgba(64,160,255,.11);border-color:#62b0ff4d}.event-msg[data-kind="info"] .event-title{color:#cfe6ff}
 .event-msg[data-kind="streak"]{background:rgba(40,210,180,.11);border-color:#4fe0c44d}.event-msg[data-kind="streak"] .event-title{color:#c4fff2}
+
+/* Starvios */
+.starvios{background:#ffb020;margin-left:9px}.platform-starvios{background:#ffb020;color:#1a1208}

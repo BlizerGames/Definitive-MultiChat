@@ -12,6 +12,8 @@ const isKick = /(^|\.)kick\.com$/.test(host);
 const isTiktok = /(^|\.)tiktok\.com$/.test(host);
 const isInstagram = /(^|\.)instagram\.com$/.test(host);
 const isX = /(^|\.)(x|twitter)\.com$/.test(host);
+const isStarviosActivity = /(^|\.)starvios\.com$/.test(host) && location.pathname.startsWith('/popout/activity');
+const isStarvios = /(^|\.)starvios\.com$/.test(host) && !isStarviosActivity;
 
 // --- Mundo de la página: envolver WebSocket para saber si la conexión sigue viva (y, en Kick, leer el chat). ---
 webFrame.executeJavaScript(`(() => {
@@ -165,6 +167,98 @@ if (isX) setInterval(() => {
 
 if (isInstagram || isX) setInterval(() => { if (loginPage()) send({ kind: 'need-login' }); }, 5000);
 
+// --- Starvios: leer el chat pintado en la página ---
+const starvios = { box: null, seededUntil: 0, seen: new WeakSet(), msgAt: Date.now() };
+const starviosBox = () => document.querySelector('.live-chat-message-list .overflow-y-auto');
+const starviosLive = () => Boolean(document.querySelector('main a .ring-destructive, main a .bg-destructive'));
+function starviosColor(el) {
+  const m = String(el?.style?.color || '').match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+  return m ? '#' + m.slice(1).map(n => Number(n).toString(16).padStart(2, '0')).join('') : '';
+}
+function starviosBadges(root, name) {
+  const out = [];
+  root.querySelectorAll('[aria-label]').forEach(el => {
+    if (!(el.compareDocumentPosition(name) & 4)) return;   // las insignias van antes del nombre
+    const title = el.getAttribute('aria-label'), img = el.matches('img') ? el : el.querySelector('img');
+    const icon = /vip/i.test(title) ? '💎' : /moder/i.test(title) ? '🛡️' : /anfitri|creador|streamer|propietari|host|owner/i.test(title) ? '👑' : '';
+    if (img?.src || icon) out.push({ title, url: img?.src || '', icon });
+  });
+  return out;
+}
+function starviosText(root) {
+  let text = ''; const emotes = [];
+  (function walk(n) {
+    n.childNodes.forEach(c => {
+      if (c.nodeType === 3) text += c.nodeValue;
+      else if (c.nodeType !== 1 || c.tagName === 'svg') return;
+      else if (c.tagName === 'IMG') { const name = c.alt || c.title || 'emote', start = text.length; text += name; emotes.push({ start, end: text.length, name, url: c.src }); }
+      else if (c.tagName === 'BR') text += '\n';
+      else walk(c);
+    });
+  })(root);
+  return { text, emotes };
+}
+function readStarviosNode(node) {
+  if (node.matches('.chat-reward')) {
+    const reward = node.querySelector('b'), p = node.querySelector('p'), name = reward?.parentElement?.querySelector(':scope > span:not([role="img"])');
+    return { type: 'reward', user: name?.textContent || '', color: starviosColor(name), badges: name ? starviosBadges(node, name) : [], reward: reward?.textContent || '', cost: node.querySelector('.tabular-nums')?.textContent || '', ...(p ? starviosText(p) : { text: '' }) };
+  }
+  const line = node.querySelector('p'), name = line?.querySelector('button.font-semibold');
+  const body = name && [...line.children].filter(c => name.compareDocumentPosition(c) & 4).find(c => c.matches('.text-foreground\\/90')) || name && line.lastElementChild;
+  if (name && body && body !== name) return { type: 'chat', user: name.textContent, color: starviosColor(name), badges: starviosBadges(line, name), ...starviosText(body) };
+  return { type: 'notice', user: node.querySelector('button.font-semibold, b, strong')?.textContent || '', ...starviosText(node) };
+}
+function scanStarvios() {
+  const box = starviosBox();
+  if (!box) { starvios.box = null; return; }
+  if (box !== starvios.box) { starvios.box = box; starvios.seededUntil = Date.now() + 4000; }
+  // Mientras la página pone «Cargando chat…» todavía no ha pintado el historial.
+  if (box.children.length === 1 && /^(cargando|loading|carregando|chargement|caricamento)/i.test(box.textContent.trim())) { starvios.seededUntil = Date.now() + 4000; return; }
+  const seeding = Date.now() < starvios.seededUntil;   // el historial que pinta la página al abrir no se repite
+  for (const node of box.children) {
+    if (starvios.seen.has(node)) continue;
+    starvios.seen.add(node);
+    if (seeding) continue;
+    const m = readStarviosNode(node);
+    if (m.type !== 'reward' && !m.text.trim()) continue;
+    // Chat vacío: un único texto sin autor es relleno de la página («Sé el primero en escribir»).
+    if (m.type === 'notice' && !m.user && box.children.length === 1) continue;
+    starvios.msgAt = Date.now();
+    send({ kind: 'starvios-msg', ...m });
+  }
+}
+if (isStarvios) {
+  let pending = false;
+  const schedule = () => { if (pending) return; pending = true; setTimeout(() => { pending = false; try { scanStarvios(); } catch (_) {} }, 150); };
+  const start = () => { new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true }); schedule(); };
+  if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+  setInterval(() => {
+    const live = starviosLive();
+    send({ kind: 'starvios-live', live });
+    // Sin directo y sin mensajes: se recarga cada 3 minutos para engancharse al directo en cuanto empiece.
+    if (!live && Date.now() - starvios.msgAt > 180000) location.reload();
+  }, 10000);
+}
+
+// --- Starvios: actividad del canal (seguidores, subs, starvies, raids). Se lee la respuesta que la propia página pide cada minuto. ---
+if (isStarviosActivity) {
+  webFrame.executeJavaScript(`(() => {
+    if (window.__mcbFetch) return; window.__mcbFetch = true;
+    const native = window.fetch;
+    window.fetch = function (input) {
+      const req = native.apply(this, arguments);
+      const url = typeof input === 'string' ? input : String((input && (input.url || input.href)) || '');
+      if (url.indexOf('/rpc/creator_activity_feed') >= 0) req.then(r => (r.ok ? r.clone().json() : null)).then(d => { if (Array.isArray(d)) window.postMessage({ __mcb: 1, t: 'svact', items: d.slice(0, 300) }, location.origin); }).catch(() => {});
+      return req;
+    };
+  })()`).catch(() => {});
+  window.addEventListener('message', e => { if (e.source === window && e.data?.__mcb === 1 && e.data.t === 'svact') send({ kind: 'starvios-activity', items: e.data.items }); });
+  setInterval(() => {
+    let ok = false; try { ok = Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token')); } catch (_) {}
+    send({ kind: 'starvios-session', ok });
+  }, 10000);
+}
+
 if (isKick) {
   const slug = (location.pathname.match(/^\/popout\/([^/]+)/) || [])[1];
   const checkLive = () => fetch(`/api/v2/channels/${slug}/livestream`, { credentials: 'include' }).then(r => (r.ok ? r.json() : null)).then(j => { if (j) send({ kind: 'kick-live', live: Boolean(j.data) }); }).catch(() => {});
@@ -172,5 +266,5 @@ if (isKick) {
 }
 setInterval(() => {
   const ended = isTiktok && /LIVE (ha terminado|has ended)|El LIVE ha finalizado|LIVE ended/i.test(document.body?.innerText?.slice(0, 20000) || '');
-  send({ kind: 'beat', wsAt, subscribed, hasChat: isTiktok ? Boolean(document.querySelector('[data-e2e="live-chat-container"]')) && !ended : isInstagram ? instaLive() : subscribed, ended, msgAt: tiktok.msgAt || insta.msgAt });
+  send({ kind: 'beat', wsAt, subscribed, hasChat: isTiktok ? Boolean(document.querySelector('[data-e2e="live-chat-container"]')) && !ended : isInstagram ? instaLive() : isStarvios ? Boolean(starviosBox()) : subscribed, ended, msgAt: tiktok.msgAt || insta.msgAt || starvios.msgAt });
 }, 10000);

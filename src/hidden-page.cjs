@@ -28,7 +28,9 @@ function prepareSession(partition) {
 // cuanto aparece la cookie de sesión se cierra sola y el chat se lee en segundo plano. La app nunca ve la contraseña.
 const LOGIN = {
   instagram: { url: 'https://www.instagram.com/accounts/login/', domain: 'instagram.com', cookie: 'sessionid', title: 'Instagram' },
-  x: { url: 'https://x.com/i/flow/login', domain: 'x.com', cookie: 'auth_token', title: 'X' }
+  x: { url: 'https://x.com/i/flow/login', domain: 'x.com', cookie: 'auth_token', title: 'X' },
+  // Starvios guarda la sesión en localStorage, no en una cookie.
+  starvios: { url: 'https://starvios.com/auth?next=%2Fpopout%2Factivity', domain: 'starvios.com', title: 'Starvios', storage: "Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token'))" }
 };
 const loginContents = new Set();
 const loginWindows = {};
@@ -63,8 +65,19 @@ function openLoginWindow(platform, { icon, onDone }) {
     // Margen para que la web termine de guardar el resto de su sesión antes de cerrar.
     setTimeout(() => { finish(true); if (!win.isDestroyed()) win.close(); }, 2500);
   }
-  ses.cookies.on('changed', onCookie);
-  win.on('closed', () => { loginContents.delete(wcId); delete loginWindows[platform]; isLoggedIn(platform).then(ok => finish(ok)); });
+  let stored = false;
+  const poll = L.storage ? setInterval(async () => {
+    if (stored || win.isDestroyed()) return;
+    let here = ''; try { here = new URL(win.webContents.getURL()).hostname; } catch (_) {}
+    if (here !== L.domain) return;
+    stored = Boolean(await win.webContents.executeJavaScript(L.storage).catch(() => false));
+    if (stored) setTimeout(() => { finish(true); if (!win.isDestroyed()) win.close(); }, 2500);
+  }, 1500) : null;
+  if (!L.storage) ses.cookies.on('changed', onCookie);
+  win.on('closed', () => {
+    clearInterval(poll);
+    if (L.storage) { loginContents.delete(wcId); delete loginWindows[platform]; return finish(stored); }
+    loginContents.delete(wcId); delete loginWindows[platform]; isLoggedIn(platform).then(ok => finish(ok)); });
   win.loadURL(L.url).catch(() => {});
 }
 

@@ -139,5 +139,21 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const xm = xx.parseXFrame(xframe + '\n' + heart + '\n' + JSON.stringify({ kind: 2, payload: '{}' }));
   assert.equal(xm.length, 1); assert.equal(xm[0].user, 'Pepe'); assert.equal(xm[0].text, 'hola X'); assert.equal(xm[0].id, 'x:u1'); ok('X: enlace del directo, @usuario y mensajes del chat');
 
+  const sv = require('../src/platforms/starvios.cjs');
+  assert.equal(sv.parseStarviosChannel('https://starvios.com/live/Blizer'), 'blizer'); assert.equal(sv.parseStarviosChannel('@blizer'), 'blizer'); assert.equal(sv.parseStarviosChannel('https://starvios.com/live'), null);
+  assert.equal(sv.starviosPayloadToMessage({ type: 'chat', user: 'pedro', text: 'Opa' }).text, 'Opa');
+  assert.equal(sv.starviosPayloadToMessage({ type: 'reward', user: 'ana', reward: 'Mensaje en pantalla', cost: '250', text: 'Boa tarde' }).title, '🎁 Canjea Mensaje en pantalla · 250'); ok('Starvios: canal, mensajes y canjes');
+  const act = (type, o = {}) => ({ id: o.id || type, type, username: 'ana', meta: {}, coins: 0, body: null, at: '2026-12-20T10:00:00Z', ...o });
+  const tit = a => sv.starviosActivityToMessage(a).title;
+  assert.equal(tit(act('follow')), '❤️ Nuevo seguidor'); assert.equal(tit(act('sub')), '⭐ Nueva sub'); assert.equal(tit(act('sub', { meta: { months: 5 } })), '⭐ 5 meses suscrito');
+  assert.equal(tit(act('gift_sub', { meta: { recipient: 'leo' } })), '🎁 Regala una sub a leo'); assert.equal(tit(act('raid', { meta: { viewers: 12 } })), '🚀 Raid · con 12 espectadores');
+  assert.equal(tit(act('starvies', { coins: 500, body: 'grande' })), '💰 500 Starvies'); assert.equal(sv.starviosActivityToMessage(act('starvies', { coins: 500, body: 'grande' })).text, 'grande');
+  const gotAct = []; let gone = 0;
+  const A = sv.createStarviosActivity({ openPage: () => ({ reload() {}, destroy() {} }), emit: m => gotAct.push(m.id), onNoSession: () => gone++ }); A.start();
+  A._onPayload({ kind: 'starvios-activity', items: [act('follow', { id: 1 })] }); assert.equal(gotAct.length, 0);
+  A._onPayload({ kind: 'starvios-activity', items: [act('sub', { id: 3, at: '2026-12-20T10:02:00Z' }), act('follow', { id: 2 }), act('follow', { id: 1 })] }); A._onPayload({ kind: 'starvios-activity', items: [act('follow', { id: 2 })] });
+  assert.deepEqual(gotAct, ['act-2', 'act-3']); for (let i = 0; i < 3; i++) A._onPayload({ kind: 'starvios-session', ok: false }); assert.equal(gone, 1); assert.equal(A.active, false);
+  ok('Starvios: actividad sin repetir y sin el historial');
+
   console.log(`\n${n} pruebas OK`); process.exit(0);
 })().catch(e => { console.error('\n✘ FALLO:', e.message, '\n', e.stack.split('\n').slice(1, 4).join('\n')); process.exit(1); });

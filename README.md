@@ -1,7 +1,7 @@
 <p align="center"><img src="build/icon.png" width="128" alt="Definitive MultiChat"></p>
 <h1 align="center">Definitive MultiChat</h1>
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
-<p align="center"><b>Twitch, YouTube, Kick, TikTok, Instagram and X</b> chat in a single floating window for Windows.<br>No API keys, no developer accounts, no quotas: type your channel and press Connect.</p>
+<p align="center"><b>Twitch, YouTube, Kick, TikTok, Instagram, X and Starvios</b> chat in a single floating window for Windows.<br>No API keys, no developer accounts, no quotas: type your channel and press Connect.</p>
 
 https://github.com/user-attachments/assets/02082ff5-d1c2-4e9c-924f-1b5e6f1d850d
 
@@ -49,10 +49,12 @@ Other features: minimize and full-screen buttons, update prompt when the app ope
 
 Instagram and X: live chat messages.
 
+Starvios: messages, badges and redemptions; if you log in (optional), also followers, subs, starvies and raids.
+
 **Limitation without an API (Twitch):** redemptions without text don't appear, because Twitch only sends them to authorized apps.
 
 ## Notes
-- **YouTube, Kick, TikTok, Instagram and X support is unofficial:** the app reads the same public chat your browser sees. If they change their website, it may stop working until the next update (which arrives automatically).
+- **YouTube, Kick, TikTok, Instagram, X and Starvios support is unofficial:** the app reads the same public chat your browser sees. If they change their website, it may stop working until the next update (which arrives automatically).
 - **7TV** and **IVR** are public APIs that need no key. If they don't respond, chat keeps working without those extras.
 
 Full changelog (Spanish): [CHANGELOG.md](CHANGELOG.md).
@@ -65,8 +67,8 @@ Requires Windows 10/11 and [Node.js LTS](https://nodejs.org/).
 | Folder / file | Contents |
 |---|---|
 | `src/main.cjs` | Main process: windows, settings, connections, ONLINE/OFFLINE and updates |
-| `src/preload.cjs`, `src/webchat-preload.cjs`, `src/hidden-page.cjs` | Secure bridge to the UI and reading of hidden pages (Kick, TikTok, Instagram, X) |
-| `src/platforms/` | Twitch, YouTube, Kick, TikTok, Instagram and X readers |
+| `src/preload.cjs`, `src/webchat-preload.cjs`, `src/hidden-page.cjs` | Secure bridge to the UI and reading of hidden pages (Kick, TikTok, Instagram, X, Starvios) |
+| `src/platforms/` | Twitch, YouTube, Kick, TikTok, Instagram, X and Starvios readers |
 | `src/ui/` | Chat and Settings UI (`i18n.js` translates each window) |
 | `src/i18n.cjs`, `src/locales.cjs` | Languages: the Spanish text is the key and `locales.cjs` holds the English, French, Italian and German translations |
 | `build/` | App icon (SVG, PNG and ICO) |
